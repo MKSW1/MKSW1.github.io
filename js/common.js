@@ -257,76 +257,190 @@ window.BlurText = function (props) {
   );
 };
 
-/* ---------- Navbar (通用导航栏) ---------- */
+/* ---------- Navbar (通用导航栏，自适应桌面 / 平板 / 手机) ---------- */
 window.Navbar = function (props) {
   const current = props.current || '';
   const navItems = window.navItems || [];
+  const h = React.createElement;
+  const useState = React.useState;
 
-  // Logo
-  const logo = React.createElement(
-    'div',
-    {
-      className: 'liquid-glass rounded-full w-12 h-12 flex items-center justify-center',
-    },
-    React.createElement(
-      'span',
-      { className: 'font-heading italic text-white text-2xl leading-none' },
-      'a'
-    )
-  );
+  const openState = useState(false);
+  const open = openState[0];
+  const setOpen = openState[1];
 
-  // 导航链接（从 window.navItems 读取，当前页面高亮）
-  const navLinks = navItems.map(function (item) {
-    const isActive = item.href === current;
-    return React.createElement(
+  const dropState = useState(false);
+  const dropOpen = dropState[0];
+  const setDropOpen = dropState[1];
+
+  const dropRef = React.useRef(null);
+
+  const primaryHrefs = ['index.html', 'software.html', 'profile.html', 'contact.html'];
+  const researchHrefs = [
+    'diffusion-transformer.html',
+    'eternal-blue.html',
+    'ghost-injection.html',
+    'meltdown.html',
+    'snapdragon-root.html',
+  ];
+  const byHref = {};
+  navItems.forEach(function (item) { byHref[item.href] = item; });
+
+  // Esc 关闭菜单 / 下拉
+  React.useEffect(function () {
+    const onKey = function (e) {
+      if (e.key === 'Escape') { setOpen(false); setDropOpen(false); }
+    };
+    window.addEventListener('keydown', onKey);
+    return function () { window.removeEventListener('keydown', onKey); };
+  }, []);
+
+  // 移动菜单打开时锁定页面滚动
+  React.useEffect(function () {
+    document.body.classList.toggle('site-menu-open', open);
+    return function () { document.body.classList.remove('site-menu-open'); };
+  }, [open]);
+
+  // 点击外部关闭下拉
+  React.useEffect(function () {
+    if (!dropOpen) return;
+    const onDown = function (e) {
+      if (dropRef.current && !dropRef.current.contains(e.target)) setDropOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return function () { document.removeEventListener('pointerdown', onDown); };
+  }, [dropOpen]);
+
+  const link = function (href, label, extraClass) {
+    return h(
       'a',
       {
-        key: item.href,
-        href: item.href,
-        className:
-          'px-3 py-2 text-sm font-medium font-body rounded-full transition-all duration-200 ' +
-          (isActive
-            ? 'text-white bg-white/10 '
-            : 'text-white/70 hover:text-white hover:bg-white/10 active:scale-95'),
+        key: href,
+        href: href,
+        className: 'site-link' +
+          (href === current ? ' is-active' : '') +
+          (extraClass ? ' ' + extraClass : ''),
+        onClick: function () { setOpen(false); setDropOpen(false); },
       },
-      item.label
+      label
     );
+  };
+
+  const researchLinks = researchHrefs.map(function (href) {
+    return byHref[href] ? link(href, byHref[href].label) : null;
   });
 
-  // 返回首页按钮
-  const homeBtn = React.createElement(
-    'a',
-    {
-      href: 'index.html',
-      className:
-        'bg-white text-black rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap flex items-center gap-1 font-body transition-all duration-200 hover:bg-white/90 active:scale-95',
-    },
-    '返回首页',
-    React.createElement(window.ArrowUpRight, { className: 'h-4 w-4' })
+  const desktopLinks = h(
+    'div',
+    { className: 'site-links', role: 'menubar' },
+    link('index.html', '首页'),
+    link('software.html', '软件作品'),
+    h(
+      'div',
+      { className: 'site-drop', ref: dropRef },
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'site-link site-drop-btn' + (researchHrefs.indexOf(current) >= 0 ? ' is-active' : ''),
+          'aria-expanded': String(dropOpen),
+          'aria-haspopup': 'true',
+          onClick: function () { setDropOpen(!dropOpen); },
+        },
+        '研究档案',
+        h('span', { className: 'site-caret', 'aria-hidden': 'true' }, '▾')
+      ),
+      dropOpen
+        ? h('div', { className: 'site-drop-menu', role: 'menu' }, researchLinks)
+        : null
+    ),
+    link('profile.html', '个人简介'),
+    link('contact.html', '联系我')
   );
 
-  // 中间链接容器（liquid-glass）
-  const linksContainer = React.createElement(
+  const mobileGroups = [
+    { title: 'NAVIGATION', hrefs: primaryHrefs },
+    { title: 'RESEARCH ARCHIVE', hrefs: researchHrefs },
+  ];
+
+  const mobilePanel = h(
     'div',
     {
-      className: 'hidden md:flex liquid-glass rounded-full px-1.5 py-1.5 items-center gap-1',
+      className: 'site-mobile-panel' + (open ? ' is-open' : ''),
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-hidden': String(!open),
     },
-    navLinks,
-    homeBtn
+    mobileGroups.map(function (group) {
+      return h(
+        'div',
+        { className: 'site-mobile-group', key: group.title },
+        h('p', null, group.title),
+        group.hrefs.map(function (href) {
+          const item = byHref[href];
+          if (!item) return null;
+          return h(
+            'a',
+            {
+              key: href,
+              href: href,
+              className: href === current ? 'is-active' : '',
+              onClick: function () { setOpen(false); },
+            },
+            h('span', null, item.label),
+            h('small', null, href === 'index.html' ? 'HOME' :
+              href === 'software.html' ? 'WORKS' :
+              href === 'profile.html' ? 'ABOUT' :
+              href === 'contact.html' ? 'CONTACT' : 'RESEARCH')
+          );
+        })
+      );
+    }),
+    h(
+      'a',
+      { className: 'site-nav-cta', href: 'contact.html', onClick: function () { setOpen(false); } },
+      '写一封信',
+      h(window.ArrowUpRight, { className: 'h-4 w-4' })
+    )
   );
 
-  // 右侧占位（保持 logo 居中对称）
-  const spacer = React.createElement('div', { className: 'w-12 h-12 invisible' });
-
-  return React.createElement(
-    'nav',
-    { className: 'fixed top-4 left-0 right-0 px-8 lg:px-16 z-50' },
-    React.createElement(
-      'div',
-      { className: 'flex items-center justify-between' },
-      logo,
-      linksContainer,
-      spacer
-    )
+  return h(
+    React.Fragment,
+    null,
+    h(
+      'nav',
+      { className: 'site-nav', 'aria-label': '主导航' },
+      h(
+        'a',
+        { className: 'site-brand', href: 'index.html', 'aria-label': '麦克斯韦妖 · 首页' },
+        h('span', { className: 'site-brand-mark' }, 'a'),
+        h(
+          'span',
+          { className: 'site-brand-copy' },
+          h('b', null, '麦克斯韦妖'),
+          h('small', null, 'MAXWELL\'S DEMON')
+        )
+      ),
+      desktopLinks,
+      h(
+        'a',
+        { className: 'site-nav-cta', href: 'https://github.com/MKSW1', target: '_blank', rel: 'noopener' },
+        'GitHub',
+        h(window.ArrowUpRight, { className: 'h-3.5 w-3.5' })
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'site-menu-btn',
+          'aria-label': open ? '关闭菜单' : '打开菜单',
+          'aria-expanded': String(open),
+          onClick: function () { setOpen(!open); },
+        },
+        h('span', null),
+        h('span', null),
+        h('span', null)
+      )
+    ),
+    mobilePanel
   );
 };

@@ -2,535 +2,563 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0806" />
 <title>联系我 · 麦克斯韦妖</title>
+<meta name="description" content="给麦克斯韦妖写一封慢一点的信：AI 与安全研究、漏洞披露、本地大模型、产品工程与开源协作。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23c49a62' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23a3402f'/%3E%3C/svg%3E" />
 
-<!-- 1. 先加载 CSS -->
-<link rel="stylesheet" href="css/style.css">
-
-<!-- 2. 加载 Tailwind（需在 config.js 之前） -->
-<script src="load_source/lib/tailwindcss.js"></script>
-
-<!-- 3. 加载 React -->
-<script src="load_source/lib/react.development.js"></script>
-<script src="load_source/lib/react-dom.development.js"></script>
-
-<!-- 4. 加载 Framer Motion -->
-<script src="load_source/lib/framer-motion.js"></script>
-<script>window.Motion = window.Motion || window.FramerMotion;</script>
-
-<!-- 5. 加载公共配置和组件 -->
-<script src="js/config.js"></script>
-<script src="js/common.js"></script>
-
-<!-- 6. 最后加载 Babel（编译 JSX） -->
-<script src="load_source/lib/babel.min.js"></script>
+<link rel="stylesheet" href="load_source/fonts/google-fonts.css">
+<link rel="stylesheet" href="css/typewriter.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./load_source/gargantua/vendor/three.module.js",
+    "three/addons/": "./load_source/gargantua/vendor/jsm/"
+  }
+}
+</script>
 </head>
 <body>
-  <div id="root"></div>
 
-  <script type="text/babel" data-presets="react">
-    const { useState, useRef, useEffect, useCallback, memo } = React;
-    const { motion } = window.Motion;
+<!-- ======================= NAV ======================= -->
+<header class="tw-nav">
+  <a class="tw-brand" href="index.html" aria-label="麦克斯韦妖 · 首页">
+    <span class="tw-brand-mark">M</span>
+    <span class="tw-brand-copy">
+      <b>THE IMPACT No. 01</b>
+      <small>CORRESPONDENCE · 麦克斯韦妖</small>
+    </span>
+  </a>
 
-    // 引用公共组件
-    const ArrowUpRight = window.ArrowUpRight;
-    const FadingVideo = window.FadingVideo;
-    const BlurText = window.BlurText;
-    const Navbar = window.Navbar;
-    const fadeUp = window.fadeUp;
+  <nav class="tw-links" aria-label="主导航">
+    <a href="index.html">首页</a>
+    <a href="software.html">软件作品</a>
+    <details class="tw-drop">
+      <summary>研究档案</summary>
+      <div class="tw-drop-menu">
+        <a href="diffusion-transformer.html">Diffusion &amp; Transformer</a>
+        <a href="eternal-blue.html">永恒之蓝 · EternalBlue</a>
+        <a href="ghost-injection.html">幽灵指令注入</a>
+        <a href="meltdown.html">熔断指令 · Meltdown</a>
+        <a href="snapdragon-root.html">骁龙 ROOT</a>
+      </div>
+    </details>
+    <a href="profile.html">个人简介</a>
+    <a href="contact.html" class="is-active">联系我</a>
+  </nav>
 
-    // Suppress benign Framer Motion list-key warnings
-    const _origError = console.error;
-    console.error = function (...args) {
-      if (typeof args[0] === 'string' && args[0].includes('Each child in a list')) return;
-      return _origError.apply(console, args);
-    };
+  <a class="tw-nav-btn" href="index.html">HOME ↗</a>
+  <button class="tw-menu-btn" type="button" data-tw-menu-toggle aria-expanded="false" aria-controls="tw-menu" aria-label="打开菜单">
+    <span></span><span></span><span></span>
+  </button>
+</header>
 
-    // 视口内入场动画配置
-    const inView = { once: true, margin: '-80px' };
+<div class="tw-menu-panel" id="tw-menu" data-tw-menu aria-hidden="true">
+  <div class="tw-menu-group">
+    <p>NAVIGATION</p>
+    <a href="index.html">首页 <small>HOME</small></a>
+    <a href="software.html">软件作品 <small>WORKS</small></a>
+    <a href="profile.html">个人简介 <small>ABOUT</small></a>
+    <a href="contact.html">联系我 <small>CONTACT</small></a>
+  </div>
+  <div class="tw-menu-group">
+    <p>ON THIS PAGE</p>
+    <a href="#letter">写在信里的话 <small>LETTER</small></a>
+    <a href="#channels">直达信箱 <small>CHANNEL</small></a>
+    <a href="#topics">可以聊什么 <small>TOPICS</small></a>
+    <a href="#howto">写信须知 <small>HOW TO</small></a>
+    <a href="#faq">常见问题 <small>FAQ</small></a>
+    <a href="#compose">开始写信 <small>COMPOSE</small></a>
+  </div>
+  <div class="tw-menu-group">
+    <p>RESEARCH ARCHIVE</p>
+    <a href="diffusion-transformer.html">Diffusion &amp; Transformer <small>AI</small></a>
+    <a href="eternal-blue.html">永恒之蓝 <small>SMB</small></a>
+    <a href="ghost-injection.html">幽灵指令注入 <small>CPU</small></a>
+    <a href="meltdown.html">熔断指令 <small>SPEC</small></a>
+    <a href="snapdragon-root.html">骁龙 ROOT <small>ARM</small></a>
+  </div>
+  <a class="tw-nav-btn" href="mailto:PengXiangCao@stu.henau.edu.cn">直接写邮件 ↗</a>
+</div>
 
-    // 邮箱常量
-    const EMAIL = 'PengXiangCao@stu.henau.edu.cn';
+<main>
+  <!-- ======================= HERO ======================= -->
+  <section class="tw-hero">
+    <div class="tw-canvas-wrap" id="tw-stage">
+      <canvas id="tw-view" aria-label="一台 3D 复古打字机" role="img"></canvas>
+      <div class="tw-fallback" aria-hidden="true">
+        <svg viewBox="0 0 560 400" fill="none" stroke="#c49a62" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M40 350h480" stroke="rgba(196,154,98,.35)"/>
+          <path d="M120 330l8-58h304l8 58z" fill="rgba(22,35,32,.45)"/>
+          <path d="M128 272l18-46h268l18 46" fill="rgba(22,35,32,.35)"/>
+          <path d="M176 226h208v-16H176z" fill="rgba(22,35,32,.5)"/>
+          <circle cx="280" cy="170" r="46" stroke="rgba(196,154,98,.85)"/>
+          <circle cx="280" cy="170" r="22" stroke="rgba(196,154,98,.45)"/>
+          <path d="M226 148h108v44H226z" fill="rgba(241,230,208,.16)" stroke="rgba(239,227,202,.65)"/>
+          <path d="M238 160h84M238 172h64M238 184h74" stroke="rgba(239,227,202,.4)"/>
+          <path d="M142 272h276" stroke="rgba(196,154,98,.6)"/>
+          <path d="M160 292h240M176 312h208M194 332h172" stroke="rgba(196,154,98,.35)"/>
+          <circle cx="184" cy="292" r="9" fill="rgba(239,227,202,.14)"/>
+          <circle cx="224" cy="292" r="9" fill="rgba(239,227,202,.14)"/>
+          <circle cx="264" cy="292" r="9" fill="rgba(239,227,202,.14)"/>
+          <circle cx="304" cy="292" r="9" fill="rgba(239,227,202,.14)"/>
+          <circle cx="344" cy="292" r="9" fill="rgba(239,227,202,.14)"/>
+          <circle cx="384" cy="292" r="9" fill="rgba(239,227,202,.14)"/>
+          <path d="M100 330h360" stroke="rgba(196,154,98,.55)"/>
+          <path d="M280 118v-22M280 96l-6 8M280 96l6 8" stroke="rgba(163,64,47,.8)"/>
+        </svg>
+      </div>
+    </div>
 
-    /* ---------- Hero ---------- */
-    const Hero = () => {
-      return (
-        <section className="relative min-h-screen w-full overflow-hidden bg-black">
-          <FadingVideo
-            src="load_source/videos/capabilities-bg.mp4"
-            className="absolute inset-0 w-full h-full object-cover z-0"
-          />
+    <div class="tw-hero-copy">
+      <div class="tw-eyebrow"><span class="dot"></span> THE IMPACT No. 01 · CORRESPONDENCE</div>
+      <h1 class="tw-title">写一封<br><em>慢一点的信</em><span class="cursor" aria-hidden="true"></span></h1>
+      <p class="tw-sub">
+        这台打字机不会替你群发消息，也不会收集你的地址。它只是提醒你：在漏洞、模型与部署之外，交流仍然可以从一封<strong>认真写的信</strong>开始。
+      </p>
+      <div class="tw-hero-actions">
+        <a class="tw-btn is-primary" href="#compose">开始写信 <span class="arrow">↗</span></a>
+        <button class="tw-btn" type="button" data-copy-email>复制邮箱 <span class="arrow">⧉</span></button>
+      </div>
+      <div class="tw-status"><i></i> TYPEWRITER ONLINE · 通常 48 小时内回复</div>
+    </div>
 
-          <div className="relative z-10 flex flex-col min-h-screen">
-            <Navbar current="contact.html" />
+    <div class="tw-hero-foot">
+      <span>DESK No. 01 · CHINA · UTC+8 · <span data-tw-time>--:--</span></span>
+      <span class="rule"></span>
+      <span class="tw-scroll">SCROLL TO READ THE LETTER</span>
+    </div>
+  </section>
 
-            <div className="flex-1 flex flex-col items-center justify-center pt-24 px-4 text-center">
-              {/* Badge */}
-              <motion.div
-                initial={fadeUp.initial}
-                animate={fadeUp.animate}
-                transition={{ duration: 0.7, ease: 'easeOut', delay: 0.4 }}
-                className="liquid-glass rounded-full inline-flex items-center gap-2"
-              >
-                <span className="bg-white text-black px-3 py-1 text-xs font-semibold rounded-full">Contact</span>
-                <span className="text-sm text-white/90 pr-3 font-body">Contact · 联系我</span>
-              </motion.div>
-
-              {/* Headline */}
-              <BlurText
-                text="联系麦克斯韦妖"
-                className="font-heading italic text-white leading-[0.8] max-w-2xl text-6xl md:text-7xl lg:text-[5.5rem] tracking-[-4px] mt-6"
-              />
-
-              {/* Subheading */}
-              <motion.p
-                initial={fadeUp.initial}
-                animate={fadeUp.animate}
-                transition={{ duration: 0.7, ease: 'easeOut', delay: 0.8 }}
-                className="mt-4 text-sm md:text-base text-white max-w-2xl font-body font-light leading-tight"
-              >
-                在漏洞与秩序的边界，期待与你的交流
-              </motion.p>
-
-              {/* Stats */}
-              <motion.div
-                initial={fadeUp.initial}
-                animate={fadeUp.animate}
-                transition={{ duration: 0.7, ease: 'easeOut', delay: 1.1 }}
-                className="flex items-stretch gap-4 mt-8 justify-center flex-wrap"
-              >
-                <div className="liquid-glass rounded-[1.25rem] p-5 w-[220px] flex flex-col">
-                  <div className="font-heading italic text-white text-4xl tracking-[-1px] leading-none">@</div>
-                  <div className="mt-auto pt-6">
-                    <div className="font-heading italic text-white text-3xl tracking-[-1px] leading-none">Email</div>
-                    <div className="text-xs text-white font-body font-light mt-2">邮件优先回复</div>
-                  </div>
-                </div>
-                <div className="liquid-glass rounded-[1.25rem] p-5 w-[220px] flex flex-col">
-                  <div className="font-heading italic text-white text-4xl tracking-[-1px] leading-none">∞</div>
-                  <div className="mt-auto pt-6">
-                    <div className="font-heading italic text-white text-3xl tracking-[-1px] leading-none">Topics</div>
-                    <div className="text-xs text-white font-body font-light mt-2">六类欢迎主题</div>
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-
-            <motion.div
-              initial={fadeUp.initial}
-              animate={fadeUp.animate}
-              transition={{ duration: 0.7, ease: 'easeOut', delay: 1.3 }}
-              className="flex flex-col items-center gap-4 pb-8 px-4"
-            >
-              <div className="liquid-glass rounded-full px-3.5 py-1 text-xs font-medium text-white font-body">
-                在代码、漏洞与硬件的交界处持续对话
-              </div>
-            </motion.div>
+  <!-- ======================= LETTER ======================= -->
+  <section class="tw-section" id="letter">
+    <div class="tw-wrap">
+      <article class="tw-paper tw-letter tw-reveal">
+        <div class="tw-letter-head">
+          <div class="tw-letter-meta">
+            FROM · MAXWELL'S DEMON<br>
+            DESK · AI × SECURITY RESEARCH<br>
+            DATE · 2026 / 12 / 01
           </div>
-        </section>
-      );
-    };
-
-    /* ---------- Section 1: 联系方式 ---------- */
-    const ContactCards = () => {
-      const [emailCopied, setEmailCopied] = useState(false);
-
-      const copyEmail = () => {
-        navigator.clipboard.writeText(EMAIL).then(() => {
-          setEmailCopied(true);
-          setTimeout(() => setEmailCopied(false), 2000);
-        });
-      };
-
-      return (
-        <section className="relative w-full bg-black">
-          <div className="content-section">
-            <motion.p
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
-              className="section-label"
-            >
-              {"// Contact"}
-            </motion.p>
-            <motion.h2
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut', delay: 0.05 }}
-              className="section-title"
-            >
-              联系方式
-            </motion.h2>
-            <motion.p
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut', delay: 0.1 }}
-              className="text-sm md:text-base text-white/70 font-body font-light leading-snug max-w-3xl mb-10"
-            >
-              通过以下任一方式与我建立联系。邮件是最直接、最可靠的途径，无论是技术探讨还是研究合作，欢迎随时来信。
-            </motion.p>
-
-            <motion.div
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut', delay: 0.15 }}
-              className="info-grid"
-            >
-              {/* 卡片1: 姓名 */}
-              <div className="tech-card flex flex-col">
-                <span className="tag self-start mb-4">identity</span>
-                <h3 className="font-heading italic text-white text-3xl tracking-[-1px] leading-none">麦克斯韦妖</h3>
-                <p className="mt-3 text-sm text-white/80 font-body font-light leading-snug">
-                  AI 研究者 / 安全分析师 / 硬件极客
-                </p>
-              </div>
-
-              {/* 卡片2: 邮箱 (最重要) */}
-              <div
-                className="tech-card flex flex-col cursor-pointer"
-                onClick={copyEmail}
-                title="点击复制邮箱"
-              >
-                <span className="tag self-start mb-4">email</span>
-                <a
-                  href={`mailto:${EMAIL}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="font-heading italic text-white text-xl md:text-2xl tracking-[-0.5px] leading-tight font-mono not-italic break-all hover:text-white/90 transition-colors"
-                >
-                  {EMAIL}
-                </a>
-                <p className="mt-3 text-sm text-white/80 font-body font-light leading-snug flex items-center gap-2">
-                  {emailCopied ? (
-                    <span className="text-green-300">已复制</span>
-                  ) : (
-                    <span>点击复制或发送邮件</span>
-                  )}
-                </p>
-              </div>
-
-              {/* 卡片3: 研究领域 */}
-              <div className="tech-card flex flex-col">
-                <span className="tag self-start mb-4">research</span>
-                <h3 className="font-heading italic text-white text-3xl tracking-[-1px] leading-none">研究领域</h3>
-                <p className="mt-3 text-sm text-white/80 font-body font-light leading-snug">
-                  深度学习 / 网络安全 / 硬件漏洞
-                </p>
-              </div>
-            </motion.div>
-          </div>
-        </section>
-      );
-    };
-
-    /* ---------- Section 2: 交流主题 ---------- */
-    const topicCards = [
-      { num: '01', title: 'Diffusion 与 Transformer 架构探讨', tag: 'AI' },
-      { num: '02', title: '漏洞分析与安全研究合作', tag: 'Security' },
-      { num: '03', title: '硬件安全与物理攻击交流', tag: 'Hardware' },
-      { num: '04', title: 'AI 安全与对抗样本', tag: 'Adversarial' },
-      { num: '05', title: '内核安全与提权技术', tag: 'Kernel' },
-      { num: '06', title: '逆向工程与二进制分析', tag: 'Reverse' },
-    ];
-
-    const Topics = () => {
-      return (
-        <section className="relative w-full bg-black">
-          <div className="content-section">
-            <motion.p
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
-              className="section-label"
-            >
-              {"// Topics"}
-            </motion.p>
-            <motion.h2
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut', delay: 0.05 }}
-              className="section-title"
-            >
-              欢迎交流的主题
-            </motion.h2>
-            <motion.p
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut', delay: 0.1 }}
-              className="text-sm md:text-base text-white/70 font-body font-light leading-snug max-w-3xl mb-10"
-            >
-              以下主题均欢迎深入讨论。如果你有其他想法或合作意向，也请直接邮件说明，我会尽快回复。
-            </motion.p>
-
-            <motion.div
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut', delay: 0.15 }}
-              className="info-grid"
-            >
-              {topicCards.map((card) => (
-                <div key={card.num} className="tech-card flex flex-col">
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="font-heading italic text-white/40 text-2xl tracking-[-1px] leading-none">{card.num}</span>
-                    <span className="tag">{card.tag}</span>
-                  </div>
-                  <h3 className="font-heading italic text-white text-xl md:text-2xl tracking-[-0.5px] leading-tight">
-                    {card.title}
-                  </h3>
-                </div>
-              ))}
-            </motion.div>
-          </div>
-        </section>
-      );
-    };
-
-    /* ---------- Section 3: 发送邮件 ---------- */
-    const SendEmail = () => {
-      const [copied, setCopied] = useState(false);
-
-      const copyEmail = () => {
-        navigator.clipboard.writeText(EMAIL).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        });
-      };
-
-      return (
-        <section className="relative w-full bg-black">
-          <div className="content-section">
-            <motion.p
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
-              className="section-label"
-            >
-              {"// Send Email"}
-            </motion.p>
-            <motion.h2
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut', delay: 0.05 }}
-              className="section-title"
-            >
-              快速发送邮件
-            </motion.h2>
-            <motion.p
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut', delay: 0.1 }}
-              className="text-sm md:text-base text-white/70 font-body font-light leading-snug max-w-3xl mb-10"
-            >
-              点击下方按钮即可唤起本地邮件客户端，或复制邮箱地址粘贴到你的常用邮箱中发送。
-            </motion.p>
-
-            <motion.div
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut', delay: 0.15 }}
-              className="flex flex-col items-center gap-6"
-            >
-              {/* 大液态玻璃按钮 */}
-              <a
-                href={`mailto:${EMAIL}`}
-                className="liquid-glass-strong rounded-full px-8 py-4 flex items-center gap-4 text-white font-body hover:scale-[1.02] transition-transform"
-              >
-                <span className="font-heading italic text-xl md:text-2xl tracking-[-0.5px]">发送邮件给麦克斯韦妖</span>
-                <span className="liquid-glass rounded-full w-10 h-10 flex items-center justify-center">
-                  <ArrowUpRight className="h-5 w-5" />
-                </span>
-              </a>
-
-              {/* 邮箱地址 + 复制按钮 */}
-              <div className="liquid-glass rounded-full px-6 py-3 flex items-center gap-4 flex-wrap justify-center max-w-full">
-                <span className="text-white/60 text-xs font-body uppercase tracking-wider">邮箱</span>
-                <a
-                  href={`mailto:${EMAIL}`}
-                  className="font-mono text-white text-sm md:text-base break-all hover:text-white/90 transition-colors"
-                >
-                  {EMAIL}
-                </a>
-                <button
-                  onClick={copyEmail}
-                  className="liquid-glass rounded-full px-4 py-1.5 text-xs font-medium text-white font-body hover:bg-white/5 transition-colors whitespace-nowrap"
-                >
-                  {copied ? '已复制到剪贴板' : '复制邮箱'}
-                </button>
-              </div>
-
-              {copied && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="text-green-300 text-sm font-body font-light"
-                >
-                  已复制到剪贴板
-                </motion.div>
-              )}
-            </motion.div>
-          </div>
-        </section>
-      );
-    };
-
-    /* ---------- Section 4: 留言 ---------- */
-    const MessageForm = () => {
-      const [submitted, setSubmitted] = useState(false);
-      const [form, setForm] = useState({ name: '', email: '', message: '' });
-
-      const handleChange = (e) => {
-        setForm({ ...form, [e.target.name]: e.target.value });
-      };
-
-      const handleSubmit = (e) => {
-        e.preventDefault();
-        setSubmitted(true);
-      };
-
-      const inputClass = "liquid-glass w-full rounded-2xl px-4 py-3 text-white text-sm font-body font-light placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-white/30 transition-all";
-
-      return (
-        <section className="relative w-full bg-black">
-          <div className="content-section">
-            <motion.p
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
-              className="section-label"
-            >
-              {"// Message"}
-            </motion.p>
-            <motion.h2
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut', delay: 0.05 }}
-              className="section-title"
-            >
-              快速留言
-            </motion.h2>
-            <motion.p
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut', delay: 0.1 }}
-              className="text-sm md:text-base text-white/70 font-body font-light leading-snug max-w-3xl mb-10"
-            >
-              留下你的信息与想法，提交后请通过邮件与我直接沟通以获取回复。
-            </motion.p>
-
-            <motion.div
-              initial={fadeUp.initial}
-              whileInView={fadeUp.animate}
-              viewport={inView}
-              transition={{ duration: 0.6, ease: 'easeOut', delay: 0.15 }}
-              className="max-w-2xl"
-            >
-              {submitted ? (
-                <div className="tech-card">
-                  <div className="flex items-start gap-3">
-                    <span className="liquid-glass rounded-full w-8 h-8 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 text-green-300">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    </span>
-                    <div>
-                      <h3 className="font-heading italic text-white text-2xl tracking-[-0.5px] leading-tight">感谢留言！</h3>
-                      <p className="mt-2 text-sm text-white/80 font-body font-light leading-snug">
-                        请直接发送邮件至 <a href={`mailto:${EMAIL}`} className="font-mono text-white underline decoration-white/30 hover:decoration-white/80 transition-colors">{EMAIL}</a> 获取回复
-                      </p>
-                      <button
-                        onClick={() => { setSubmitted(false); setForm({ name: '', email: '', message: '' }); }}
-                        className="mt-4 liquid-glass rounded-full px-4 py-1.5 text-xs font-medium text-white font-body hover:bg-white/5 transition-colors"
-                      >
-                        再次留言
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs text-white/60 font-body uppercase tracking-wider">姓名 / 昵称</label>
-                    <input
-                      type="text"
-                      name="name"
-                      value={form.name}
-                      onChange={handleChange}
-                      required
-                      placeholder="你的名字"
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs text-white/60 font-body uppercase tracking-wider">邮箱</label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={form.email}
-                      onChange={handleChange}
-                      required
-                      placeholder="your@email.com"
-                      className={inputClass + " font-mono"}
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs text-white/60 font-body uppercase tracking-wider">留言</label>
-                    <textarea
-                      name="message"
-                      value={form.message}
-                      onChange={handleChange}
-                      required
-                      rows="5"
-                      placeholder="想聊点什么……"
-                      className={inputClass + " resize-none"}
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="liquid-glass-strong rounded-full px-6 py-3 self-start text-white font-body flex items-center gap-2 hover:scale-[1.02] transition-transform"
-                  >
-                    <span className="text-sm font-medium">提交留言</span>
-                    <ArrowUpRight className="h-4 w-4" />
-                  </button>
-                </form>
-              )}
-            </motion.div>
-          </div>
-        </section>
-      );
-    };
-
-    /* ---------- App ---------- */
-    const App = () => {
-      return (
-        <div className="bg-black">
-          <Hero />
-          <ContactCards />
-          <Topics />
-          <SendEmail />
-          <MessageForm />
+          <div class="stamp">RECEIVED<br>2026 · DEC<br>No. 01</div>
         </div>
-      );
-    };
+        <div class="tw-letter-body">
+          <p class="salutation">给正在读这行字的你：</p>
+          <p>我做 AI 与安全研究，也把研究做成能跑起来的软件。AuraMemo 在手机和桌面上播放音乐，OpenCraft 会自己决定要查几轮资料，Bonsai 在 12 GB 显存里读长文档和图片。</p>
+          <p class="indent">如果你想讨论技术、指出一个错误、报告一个漏洞，或者只是想说一句“这个想法不错”，都可以写信。邮件是我最稳定的收件箱。</p>
+          <p class="indent">不需要正式的自我介绍，也不需要把问题包装得很完整。把<strong>上下文、复现步骤和你已经试过的方案</strong>一起发来，会让我更快进入状态。</p>
+          <p>如果你在公开渠道发现了安全问题，请先私下告诉我。不要急着贴 PoC，我们一起把它修好。</p>
+          <div class="tw-signature">
+            <span class="name">Maxwell’s Demon</span>
+            <span class="role">AI × SECURITY RESEARCHER<br>BUILDING THINGS THAT RUN</span>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
 
-    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
-  </script>
+  <!-- ======================= CHANNELS ======================= -->
+  <section class="tw-section" id="channels">
+    <div class="tw-wrap">
+      <div class="tw-section-head tw-reveal">
+        <div class="tw-kicker">01 / DIRECT CHANNEL <span>· 直达信箱</span></div>
+        <h2 class="tw-h2">把信投进<br>最可靠的邮筒</h2>
+        <p class="tw-lead">邮件是主要收件渠道；GitHub 适合代码与 issue；时间信息可以帮助你判断我什么时候在线。</p>
+      </div>
+
+      <div class="tw-channels">
+        <div class="tw-channel is-mail tw-reveal" style="--d:0ms">
+          <div class="tw-channel-top">
+            <span>PRIMARY · EMAIL</span>
+            <span class="tw-key-index">@</span>
+          </div>
+          <h3>PengXiangCao@stu.henau.edu.cn</h3>
+          <p>研究合作、漏洞披露、技术咨询、项目交流。邮件正文建议带上主题前缀。</p>
+          <a class="tw-btn" href="mailto:PengXiangCao@stu.henau.edu.cn">发送邮件 <span class="arrow">↗</span></a>
+          <div class="tw-copy-status" data-copy-status></div>
+        </div>
+
+        <div class="tw-channel tw-reveal" style="--d:80ms">
+          <div class="tw-channel-top">
+            <span>CODE · GITHUB</span>
+            <span class="tw-key-index">G</span>
+          </div>
+          <h3>github.com/MKSW1</h3>
+          <p>源码、issue 与站点构建记录。</p>
+          <a class="tw-btn" href="https://github.com/MKSW1" target="_blank" rel="noopener">打开 GitHub <span class="arrow">↗</span></a>
+        </div>
+
+        <div class="tw-channel tw-reveal" style="--d:160ms">
+          <div class="tw-channel-top">
+            <span>TIME · RESPONSE</span>
+            <span class="tw-key-index">T</span>
+          </div>
+          <h3>UTC +8</h3>
+          <p>通常 48 小时内回复；漏洞报告优先处理。节假日可能顺延。</p>
+          <div class="tw-status" style="margin-top:16px;border-color:rgba(43,34,24,.2);background:rgba(43,34,24,.05);color:rgba(43,34,24,.6)">LOCAL <span data-tw-time>--:--</span></div>
+        </div>
+      </div>
+
+      <div class="tw-rule tw-reveal" style="margin-top:12px">
+        <b>SECURITY DISCLOSURE</b>
+        <h3>漏洞先私下说</h3>
+        <p>如果你发现了影响我维护的站点或软件的漏洞，请先邮件联系，附上影响范围与最小复现。确认修复后再公开细节；不要在公开 issue 里贴可直接利用的 PoC。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= TOPICS ======================= -->
+  <section class="tw-section is-alt" id="topics">
+    <div class="tw-wrap">
+      <div class="tw-section-head tw-reveal">
+        <div class="tw-kicker">02 / WHAT TO WRITE ABOUT <span>· 可以聊什么</span></div>
+        <h2 class="tw-h2">六类话题，<br>都欢迎来信</h2>
+        <p class="tw-lead">不需要严格归类。下面只是我比较熟悉、也比较愿意花时间的方向。</p>
+      </div>
+
+      <div class="tw-topics">
+        <article class="tw-topic tw-reveal" style="--d:0ms">
+          <span class="no">01 / AI</span>
+          <h3>Diffusion、Transformer 与推理架构</h3>
+          <p>DiT、注意力变体、采样调度、模型压缩与本地推理。</p>
+          <span class="tag">ARCHITECTURE</span>
+        </article>
+        <article class="tw-topic tw-reveal" style="--d:60ms">
+          <span class="no">02 / SECURITY</span>
+          <h3>漏洞分析与复现</h3>
+          <p>协议缺陷、内存安全、侧信道与利用链分析。</p>
+          <span class="tag">VULN RESEARCH</span>
+        </article>
+        <article class="tw-topic tw-reveal" style="--d:120ms">
+          <span class="no">03 / HARDWARE</span>
+          <h3>硬件安全与提权</h3>
+          <p>TrustZone、Bootloader、物理故障注入与移动平台。</p>
+          <span class="tag">LOW LEVEL</span>
+        </article>
+        <article class="tw-topic tw-reveal" style="--d:180ms">
+          <span class="no">04 / LOCAL LLM</span>
+          <h3>llama.cpp 与量化部署</h3>
+          <p>显存预算、长上下文、mmproj 视觉与吞吐调优。</p>
+          <span class="tag">INFERENCE</span>
+        </article>
+        <article class="tw-topic tw-reveal" style="--d:240ms">
+          <span class="no">05 / PRODUCT</span>
+          <h3>Web、Android 与桌面端工程</h3>
+          <p>从 WebGL 视觉到 WebView / Electron 壳的完整交付。</p>
+          <span class="tag">BUILDING</span>
+        </article>
+        <article class="tw-topic tw-reveal" style="--d:300ms">
+          <span class="no">06 / REVERSE</span>
+          <h3>逆向工程与二进制分析</h3>
+          <p>调试、符号恢复、补丁对比与协议还原。</p>
+          <span class="tag">REVERSING</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= HOW TO ======================= -->
+  <section class="tw-section" id="howto">
+    <div class="tw-wrap">
+      <div class="tw-section-head tw-reveal">
+        <div class="tw-kicker">03 / HOW TO WRITE <span>· 写信须知</span></div>
+        <h2 class="tw-h2">让这封信<br>更快抵达重点</h2>
+      </div>
+
+      <div class="tw-rules">
+        <div class="tw-rule tw-reveal" style="--d:0ms">
+          <b>01 / SUBJECT</b>
+          <h3>主题写清楚</h3>
+          <p>用 <code>[RESEARCH]</code>、<code>[SECURITY]</code>、<code>[BUILD]</code>、<code>[COLLAB]</code> 或 <code>[HELLO]</code> 开头，后面跟一句话摘要。</p>
+        </div>
+        <div class="tw-rule tw-reveal" style="--d:80ms">
+          <b>02 / CONTEXT</b>
+          <h3>一次给足上下文</h3>
+          <p>目标、环境、复现步骤、期望结果，以及你已经排除过的可能。截图和日志比“好像不行”有用得多。</p>
+        </div>
+        <div class="tw-rule tw-reveal" style="--d:160ms">
+          <b>03 / PRIVACY</b>
+          <h3>敏感信息先私下发</h3>
+          <p>漏洞细节、未公开的项目名、个人信息不要放在公开渠道。邮件里可以先只发影响范围。</p>
+        </div>
+      </div>
+
+      <article class="tw-paper tw-letter tw-reveal" style="margin-top:22px;max-width:900px">
+        <div class="tw-letter-meta" style="margin-bottom:14px">A SMALL TEMPLATE · 可以直接抄</div>
+        <div class="tw-letter-body" style="padding-top:0">
+          <p style="font-size:12px;line-height:1.9">
+            <strong>To:</strong> PengXiangCao@stu.henau.edu.cn<br>
+            <strong>Subject:</strong> [RESEARCH] 关于 82K 上下文显存占用的一个疑问<br><br>
+            1. 我遇到的情况：……<br>
+            2. 复现步骤 / 环境：……<br>
+            3. 我已经试过：……<br>
+            4. 期望结果：……<br>
+            5. 可公开的链接 / 附件：……
+          </p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ======================= FAQ ======================= -->
+  <section class="tw-section is-alt" id="faq">
+    <div class="tw-wrap">
+      <div class="tw-section-head tw-reveal">
+        <div class="tw-kicker">04 / FAQ <span>· 常见问题</span></div>
+        <h2 class="tw-h2">来信之前，<br>也许你想知道</h2>
+      </div>
+
+      <div class="tw-faq tw-reveal">
+        <details>
+          <summary>可以合作什么？</summary>
+          <p>研究合作、工程实现、技术咨询、开源项目与内容交流都可以。请先说明目标、时间预期和你已经拥有的资源，我会判断是否能接。</p>
+        </details>
+        <details>
+          <summary>发现安全问题应该怎么联系？</summary>
+          <p>先发邮件到 PengXiangCao@stu.henau.edu.cn，主题加 [SECURITY]。请附影响范围、复现条件和最小验证步骤；不要在公开渠道发布可直接利用的细节。</p>
+        </details>
+        <details>
+          <summary>会看简历或项目介绍吗？</summary>
+          <p>会。请附上 GitHub、项目链接或一页说明，重点写你实际做了什么、遇到什么问题、怎么解决的，而不是只列技术名词。</p>
+        </details>
+        <details>
+          <summary>邮件用什么语言？</summary>
+          <p>中文或英文都可以。技术名词保留原文即可，不需要额外翻译。</p>
+        </details>
+        <details>
+          <summary>多久会回复？</summary>
+          <p>通常 48 小时内。漏洞报告和安全事件会优先处理。如果超过一周没有收到回复，可以再发一封简短的跟进邮件。</p>
+        </details>
+        <details>
+          <summary>可以转载站点里的文章吗？</summary>
+          <p>可以，请注明作者与原文链接，并邮件告知用途。不要去掉出处或用于商业培训材料。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= COMPOSE ======================= -->
+  <section class="tw-section" id="compose">
+    <div class="tw-wrap">
+      <div class="tw-section-head tw-reveal">
+        <div class="tw-kicker">05 / COMPOSE <span>· 开始写信</span></div>
+        <h2 class="tw-h2">把想说的话<br>装进信封</h2>
+        <p class="tw-lead">填写下面的信纸，点击按钮会唤起你本地的邮件客户端。本站不存储任何输入内容。</p>
+      </div>
+
+      <div class="tw-form-wrap">
+        <aside class="tw-form-intro tw-reveal">
+          <h3>一张会自己走进邮件客户端的信纸</h3>
+          <p>没有后端、没有追踪、没有“提交成功但没人收到”。所有内容只在你和你的邮件客户端之间。</p>
+          <ul>
+            <li>主题会自动加上 [RESEARCH] / [SECURITY] 等前缀</li>
+            <li>如果邮件客户端没有弹出，可以复制邮箱手动发送</li>
+            <li>敏感内容请先发影响范围，不要直接贴利用代码</li>
+            <li>通常 48 小时内回复</li>
+          </ul>
+          <button class="tw-btn" type="button" data-copy-email style="margin-top:20px">复制邮箱 <span class="arrow">⧉</span></button>
+          <div class="tw-copy-status" data-copy-status></div>
+        </aside>
+
+        <form class="tw-form tw-reveal" id="letter-form">
+          <div class="tw-field">
+            <label for="f-name">你的名字 / NAME</label>
+            <input id="f-name" name="name" type="text" placeholder="怎么称呼你" required autocomplete="name">
+          </div>
+          <div class="tw-field">
+            <label for="f-email">你的邮箱 / EMAIL</label>
+            <input id="f-email" name="email" type="email" placeholder="you@example.com" required autocomplete="email">
+          </div>
+          <div class="tw-field">
+            <label for="f-topic">主题分类 / TOPIC</label>
+            <select id="f-topic" name="topic">
+              <option value="RESEARCH">[RESEARCH] 研究讨论</option>
+              <option value="SECURITY">[SECURITY] 安全问题</option>
+              <option value="BUILD">[BUILD] 产品与工程</option>
+              <option value="COLLAB">[COLLAB] 合作意向</option>
+              <option value="HELLO" selected>[HELLO] 只是打个招呼</option>
+            </select>
+          </div>
+          <div class="tw-field">
+            <label for="f-subject">一句话摘要 / SUBJECT</label>
+            <input id="f-subject" name="subject" type="text" placeholder="这封信是关于什么的">
+          </div>
+          <div class="tw-field is-full">
+            <label for="f-message">信件正文 / MESSAGE</label>
+            <textarea id="f-message" name="message" placeholder="上下文、复现步骤、你的想法……" required></textarea>
+          </div>
+          <div class="tw-form-foot">
+            <span class="note">点击发送后会打开本地邮件客户端；本站不上传、不保存你的输入。</span>
+            <button class="tw-btn is-primary" type="submit">装入信封 <span class="arrow">→</span></button>
+          </div>
+          <p class="tw-form-status" id="form-status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ======================= FOOTER ======================= -->
+<footer class="tw-footer">
+  <div class="tw-wrap">
+    <div class="tw-footer-top">
+      <div>
+        <div class="tw-kicker" style="margin-bottom:10px">END OF TRANSMISSION · 2026</div>
+        <h2 class="tw-footer-title">信写到这儿，<br><em>剩下的交给邮差</em></h2>
+        <div class="tw-keys" aria-hidden="true">
+          <span class="tw-key">M</span>
+          <span class="tw-key">A</span>
+          <span class="tw-key">X</span>
+          <span class="tw-key">W</span>
+          <span class="tw-key">E</span>
+          <span class="tw-key">L</span>
+          <span class="tw-key">L</span>
+        </div>
+      </div>
+      <div class="tw-footer-links">
+        <a href="index.html">首页</a>
+        <a href="software.html">软件作品</a>
+        <a href="profile.html">个人简介</a>
+        <a href="contact.html">联系我</a>
+        <a href="https://github.com/MKSW1" target="_blank" rel="noopener">GitHub ↗</a>
+        <a href="https://media.hc833a1c8.nyat.app:14791/" target="_blank" rel="noopener">AuraMemo ↗</a>
+        <a href="https://pic.hc833a1c8.nyat.app:57379/" target="_blank" rel="noopener">OpenCraft ↗</a>
+      </div>
+    </div>
+    <div class="tw-footer-bottom">
+      <span>© 2026 麦克斯韦妖 · THE IMPACT No. 01</span>
+      <span>DESIGNED AFTER A MECHANICAL TYPEWRITER · TYPED, NOT PRINTED</span>
+      <span>BUILD · <a href="https://github.com/MKSW1/MKSW1.github.io" target="_blank" rel="noopener" style="color:var(--tw-brass)">MKSW1.github.io</a></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var EMAIL = 'PengXiangCao@stu.henau.edu.cn';
+
+    // mobile menu
+    var toggle = document.querySelector('[data-tw-menu-toggle]');
+    var panel = document.querySelector('[data-tw-menu]');
+    function setMenu(open) {
+      document.body.classList.toggle('tw-menu-open', open);
+      if (toggle) toggle.setAttribute('aria-expanded', String(open));
+      if (panel) panel.setAttribute('aria-hidden', String(!open));
+    }
+    if (toggle && panel) {
+      toggle.addEventListener('click', function () {
+        setMenu(!document.body.classList.contains('tw-menu-open'));
+      });
+      panel.querySelectorAll('a').forEach(function (a) {
+        a.addEventListener('click', function () { setMenu(false); });
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') setMenu(false);
+      });
+      window.addEventListener('resize', function () {
+        if (window.innerWidth > 1024) setMenu(false);
+      });
+    }
+
+    // local clock (UTC+8)
+    function tickClock() {
+      var now = new Date(Date.now() + (8 * 60 + new Date().getTimezoneOffset()) * 60000);
+      var text = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      document.querySelectorAll('[data-tw-time]').forEach(function (el) { el.textContent = text; });
+    }
+    tickClock();
+    setInterval(tickClock, 30000);
+
+    // copy email
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    function copyEmail(btn) {
+      var done = function () {
+        document.querySelectorAll('[data-copy-status]').forEach(function (el) {
+          el.textContent = '已复制 · ' + EMAIL;
+        });
+        if (btn) {
+          var old = btn.innerHTML;
+          btn.innerHTML = '已复制 ⧉';
+          setTimeout(function () { btn.innerHTML = old; }, 2200);
+        }
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(EMAIL).then(done).catch(function () { fallbackCopy(EMAIL); done(); });
+      } else {
+        fallbackCopy(EMAIL);
+        done();
+      }
+    }
+    document.querySelectorAll('[data-copy-email]').forEach(function (btn) {
+      btn.addEventListener('click', function () { copyEmail(btn); });
+    });
+
+    // letter form → mailto
+    var form = document.getElementById('letter-form');
+    var status = document.getElementById('form-status');
+    if (form && status) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var data = new FormData(form);
+        var topic = data.get('topic') || 'HELLO';
+        var subject = '[' + topic + '] ' + (data.get('subject') || '来自个人网站的一封信');
+        var body = (data.get('message') || '') +
+          '\n\n——\n' + (data.get('name') || '') +
+          (data.get('email') ? ' <' + data.get('email') + '>' : '');
+        var href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+        status.textContent = '信纸已装入邮件客户端。如果没有自动打开，请使用下面的链接，或复制邮箱手动发送。';
+        var link = document.createElement('a');
+        link.href = href;
+        link.textContent = '手动打开邮件客户端 ↗';
+        link.style.display = 'inline-block';
+        link.style.marginTop = '8px';
+        link.style.color = 'var(--tw-red)';
+        link.style.textDecoration = 'underline';
+        status.appendChild(document.createElement('br'));
+        status.appendChild(link);
+        window.location.href = href;
+      });
+    }
+
+    // reveals
+    var items = document.querySelectorAll('.tw-reveal');
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+      items.forEach(function (el) { io.observe(el); });
+    } else {
+      items.forEach(function (el) { el.classList.add('is-in'); });
+    }
+  })();
+</script>
+
+<script type="module">
+  try {
+    var probe = document.createElement('canvas');
+    var gl = probe.getContext('webgl2') || probe.getContext('webgl');
+    if (!gl) throw new Error('WebGL unavailable');
+    await import('./load_source/typewriter/scene.js');
+    document.body.classList.add('tw-webgl');
+  } catch (err) {
+    console.warn('[TYPEWRITER] falling back:', err);
+    document.body.classList.add('tw-no-webgl');
+  }
+</script>
 </body>
 </html>

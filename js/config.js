@@ -15,9 +15,10 @@ window.tailwindConfig = {
   },
 };
 
-// 导航项列表（7个内容页面 + 首页）
+// 导航项列表（8个内容页面 + 首页）
 window.navItems = [
   { label: '首页', href: 'index.html' },
+  { label: '软件作品', href: 'software.html' },
   { label: 'Diffusion & Transformer', href: 'diffusion-transformer.html' },
   { label: '永恒之蓝', href: 'eternal-blue.html' },
   { label: '幽灵指令注入', href: 'ghost-injection.html' },
