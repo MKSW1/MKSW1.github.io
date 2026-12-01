@@ -99,10 +99,15 @@ body.tw-body {
    border-radius) is what clips the oversized SVG filter output back to the
    rounded silhouette. */
 [data-lg-lens] {
-  position: relative;
   isolation: isolate;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+/* 静态表面需要自己的包含块来承载透镜；导航是 fixed、视角面板是
+   absolute，它们本身已有包含块，不能被改成 relative。 */
+.g-hero-stats[data-lg-lens] {
+  position: relative;
 }
 
 [data-lg-lens]::before {

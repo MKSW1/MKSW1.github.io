@@ -95,11 +95,14 @@ function videoAllowed() {
   const conn = navigator.connection || {};
   if (conn.saveData) return false;
   if (/^(slow-)?2g$|^3g$/.test(conn.effectiveType || '')) return false;
-  return window.innerWidth >= 900;
+  // 以「短边」判定设备档位：竖屏手机 390 / 横屏手机 390 都会落选，
+  // 平板（768 起）与桌面保留背景视频。素材已压到 1.9 MB。
+  return Math.min(window.innerWidth, window.innerHeight) >= 760;
 }
 
 window.FadingVideo = React.memo(function FadingVideo(props) {
   const src = props.src;
+  const poster = props.poster;
   const className = props.className;
   const style = props.style;
   const allowed = React.useMemo(videoAllowed, []);
@@ -148,9 +151,13 @@ window.FadingVideo = React.memo(function FadingVideo(props) {
       };
 
       const onLoadedData = function () {
-        video.style.opacity = 0;
+        // With a poster the frame is already painted at full opacity, so the
+        // swap to live video needs no fade — it would only flash.
+        if (!poster) {
+          video.style.opacity = 0;
+          fadeTo(1, FADE_MS);
+        }
         maybePlay();
-        fadeTo(1, FADE_MS);
       };
 
       const onTimeUpdate = function () {
@@ -182,7 +189,7 @@ window.FadingVideo = React.memo(function FadingVideo(props) {
       // Safety net: if metadata already loaded
       if (video.readyState >= 2) onLoadedData();
 
-      // Arm playback only once the page is loaded: the 20 MB hero clip must not
+      // Arm playback only once the page is loaded: the hero clip must not
       // compete with the LCP text.
       const arm = function () {
         armedRef.current = true;
@@ -247,8 +254,11 @@ window.FadingVideo = React.memo(function FadingVideo(props) {
   return React.createElement('video', {
     ref: videoRef,
     src: src,
+    poster: poster,
     className: className,
-    style: Object.assign({ opacity: 0 }, style),
+    // A poster paints the first frame immediately (LCP); without one the video
+    // waits for decoded data and fades in.
+    style: Object.assign({ opacity: poster ? 1 : 0 }, style),
     autoPlay: true,
     muted: true,
     playsInline: true,

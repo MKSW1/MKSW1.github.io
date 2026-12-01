@@ -846,3 +846,43 @@ body.tw-body .tw-nav[data-lg-lens] {
   .tech-card::after,
   .g-section-inner::after { opacity: 1; }
 }
+
+/* ── 旧页 hero 可读性 ────────────────────────────────────────────────
+   eternal-blue / meltdown 的首屏是明亮的微距素材，白色细衬线压在高光
+   苔藓上会丢字。只加承托阴影，不压暗素材本身。 */
+body.lg-body .hero-title {
+  text-shadow:
+    0 2px 24px rgba(0, 0, 0, 0.45),
+    0 1px 4px rgba(0, 0, 0, 0.42);
+}
+body.lg-body .hero-title * {
+  text-shadow: inherit;
+}
+body.lg-body .vuln-badge,
+body.lg-body .cve-id {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+}
+body.lg-body .hero-sub {
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.62), 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* 首屏文字区透一层极淡的暗场，让八角徽标/标题/副句同时立住；素材仍透出来 */
+body.lg-body .hero-stack { position: relative; }
+body.lg-body .hero-stack::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(118%, 1060px);
+  height: 132%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse closest-side at 50% 50%,
+    rgba(3, 5, 9, 0.42) 0%,
+    rgba(3, 5, 9, 0.3) 46%,
+    rgba(3, 5, 9, 0.12) 74%,
+    rgba(3, 5, 9, 0) 100%
+  );
+}

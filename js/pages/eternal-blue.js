@@ -27,14 +27,15 @@ const Hero = () => {
   return React.createElement("section", {
     className: "relative min-h-screen w-full overflow-hidden bg-black"
   }, React.createElement(FadingVideo, {
-    src: "load_source/videos/capabilities-bg.mp4",
+    src: "load_source/videos/capabilities-bg-1400.mp4",
+    poster: "load_source/videos/capabilities-bg-1400.jpg",
     className: "absolute inset-0 w-full h-full object-cover z-0"
   }), React.createElement("div", {
     className: "relative z-10 flex flex-col min-h-screen"
   }, React.createElement(Navbar, {
     current: "eternal-blue.html"
   }), React.createElement("div", {
-    className: "flex-1 flex flex-col items-center justify-center pt-24 px-4 text-center"
+    className: "hero-stack flex-1 flex flex-col items-center justify-center pt-24 px-4 text-center"
   }, React.createElement(motion.div, {
     initial: fadeUp.initial,
     animate: fadeUp.animate,
@@ -58,7 +59,7 @@ const Hero = () => {
       ease: 'easeOut',
       delay: 0.8
     },
-    className: "mt-4 text-sm md:text-base text-white max-w-2xl font-body font-light leading-tight"
+    className: "hero-sub mt-4 text-sm md:text-base text-white max-w-2xl font-body font-light leading-tight"
   }, React.createElement("span", {
     className: "cve-id"
   }, "CVE-2017-0144"), ' · ', React.createElement("span", {
