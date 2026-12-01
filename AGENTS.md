@@ -36,7 +36,7 @@ CSS, then scripts:
 - **`css/glass-surfaces.css`**: the visual layer for every surface (nav, panels, cards, chips, buttons, HUD, footer).
 - **`src/pages/*.jsx`**: page sources. Compiled to `js/pages/*.js` by `node tools/build-pages.mjs`; **never edit `js/pages/*.js` by hand**.
 - **`load_source/fonts/`**: self-hosted Google Fonts (Instrument Serif, Barlow).
-- **`load_source/videos/`**: `hero-bg.mp4` (2 MB) and `capabilities-bg.mp4` (20 MB, desktop ≥900 px only — phones get a CSS gradient instead). A 0.6 MB 1100 px re-encode exists locally as `capabilities-bg-1100.mp4`; committing it and repointing the two `src` values is the next size win.
+- **`load_source/videos/`**: `hero-bg.mp4` (2 MB) and `capabilities-bg-1400.mp4` (1.9 MB, 1400 px / CRF 25) with `capabilities-bg-1400.jpg` as its first-frame poster. Loaded only when the viewport's short side is ≥760 px and the connection is not saveData/2g/3g; everything smaller gets a CSS gradient instead. `capabilities-bg.mp4` (20 MB) is the untouched master — not referenced by any page.
 
 ## Liquid Glass
 
@@ -51,7 +51,7 @@ Modelled on `rdev/liquid-glass-react`: a signed-distance field displacement map 
 ## Code Conventions
 
 - **Shared components** in `common.js` use `React.createElement` (no JSX).
-- **Page code** lives in `src/pages/*.jsx`; run `node tools/build-pages.mjs` after editing (`BABEL_HOME` points at a Babel install kept outside the repo).
+- **Page code** lives in `src/pages/*.jsx`; run `node tools/build-pages.mjs` after editing (`BABEL_HOME` points at a Babel install kept outside the repo). Use **Babel 7** (`npm i --prefix /tmp/babelbuild7 @babel/core@7 @babel/preset-react@7`): Babel 8 changes non-ASCII escaping and rewrites all six bundles for a one-line change.
 - **Tailwind** is static: `css/tailwind.css` is generated from `tools/tailwind.config.cjs`. New utility classes need a regeneration (`tailwindcss -c tools/tailwind.config.cjs -i tools/tailwind.src.css -o css/tailwind.css --minify`). Only a handful of utilities are used — prefer the existing `style.css` classes.
 - **Framer Motion** is accessed as `window.Motion.motion`.
 - **All state** goes through `window.*` globals — there is no module system.
