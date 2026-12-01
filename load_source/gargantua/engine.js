@@ -25,10 +25,12 @@ const PRESETS = {
   close: { r: 9, inc: 14, az: 55 },
 };
 
-// Closed cinematic loop: 8 spherical keyframes (r, inclination°, azimuth°)
-const CINE_R = [58, 36, 26, 14, 20, 34, 46, 36];
-const CINE_INC = [12, 6, 24, 14, 52, 80, 35, 8];
-const CINE_AZ = [-30, 10, 55, 100, 150, 200, 270, 330];
+// Closed cinematic loop: 8 spherical keyframes (r, inclination°, azimuth°).
+// The first frame is the iconic poster view so the black hole is visible
+// immediately, even before the slow cinematic drift begins.
+const CINE_R = [24, 26, 18, 14, 20, 34, 46, 36];
+const CINE_INC = [38, 30, 22, 14, 52, 80, 35, 8];
+const CINE_AZ = [30, 10, 55, 100, 150, 200, 270, 330];
 
 function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
 function easeCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -94,7 +96,7 @@ export function createGargantua(canvas, opts = {}) {
   let tierAutoDropped = false;
 
   let mode = reducedMotion ? 'poster' : 'cine';
-  let cineTime = 22;
+  let cineTime = 0;
   let cineBlend = null;
   let flight = null;
   let tShader = 0;
@@ -134,7 +136,10 @@ export function createGargantua(canvas, opts = {}) {
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       contextLost = true;
-      document.body.classList.add('gl-lost');
+      document.body.classList.add('gl-lost', 'gl-error');
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      if (!disposed) location.reload();
     });
 
     const gl = renderer.getContext();
