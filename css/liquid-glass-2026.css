@@ -10,7 +10,7 @@
   --lg-black: 10, 11, 13;
   --lg-black-2: 17, 18, 21;
   --lg-fill-nav: rgba(var(--lg-black), 0.72);
-  --lg-fill-panel: rgba(var(--lg-black), 0.7);
+  --lg-fill-panel: rgba(var(--lg-black), 0.62);
   --lg-fill-card: rgba(var(--lg-black-2), 0.62);
   --lg-fill-light: rgba(252, 252, 254, 0.94);
   --lg-rim: rgba(255, 255, 255, 0.26);
