@@ -629,6 +629,14 @@
         typeGlowTimer = setTimeout(function () { live.classList.remove('is-typing'); }, 700);
       }
 
+      function feedPaper() {
+        if (!livePaper) return;
+        livePaper.classList.remove('is-feed');
+        void livePaper.offsetWidth;
+        livePaper.classList.add('is-feed');
+        setTimeout(function () { livePaper.classList.remove('is-feed'); }, 460);
+      }
+
       form.addEventListener('input', function (e) {
         var field = e.target;
         if (!field || (field.tagName !== 'INPUT' && field.tagName !== 'TEXTAREA')) return;
@@ -636,22 +644,23 @@
         var pos = typeof field.selectionStart === 'number' ? field.selectionStart : value.length;
         var char = value.charAt(pos - 1);
         glowTyping();
-        pulseKey(char);
+        if (char === '\n') {
+          feedPaper();
+          if (window.__typewriterScene && window.__typewriterScene.typeKey) {
+            window.__typewriterScene.typeKey('\n');
+          }
+        } else {
+          pulseKey(char);
+        }
         queueLive();
       });
 
       form.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
           glowTyping();
-          if (livePaper) {
-            livePaper.classList.remove('is-feed');
-            void livePaper.offsetWidth;
-            livePaper.classList.add('is-feed');
-            setTimeout(function () { livePaper.classList.remove('is-feed'); }, 460);
-          }
-          if (window.__typewriterScene && window.__typewriterScene.typeKey) {
-            window.__typewriterScene.typeKey('\n');
-          }
+          // The textarea input event will also feed the paper; this covers
+          // inputs where Enter triggers a submit instead of a newline.
+          feedPaper();
         } else if (e.key === 'Backspace') {
           glowTyping();
           pulseKey('\b');
