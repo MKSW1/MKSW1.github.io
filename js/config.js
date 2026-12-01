@@ -25,6 +25,7 @@ window.navItems = [
   { label: '熔断指令', href: 'meltdown.html' },
   { label: '骁龙ROOT', href: 'snapdragon-root.html' },
   { label: '个人简介', href: 'profile.html' },
+  { label: '打字练习', href: 'typewriter/' },
   { label: '联系我', href: 'contact.html' },
 ];
 

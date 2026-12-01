@@ -296,7 +296,7 @@ window.Navbar = function (props) {
     return function () { window.removeEventListener('scroll', onScroll); };
   }, []);
 
-  const primaryHrefs = ['index.html', 'software.html', 'profile.html', 'contact.html'];
+  const primaryHrefs = ['index.html', 'software.html', 'profile.html', 'typewriter/', 'contact.html'];
   const researchHrefs = [
     'diffusion-transformer.html',
     'eternal-blue.html',
@@ -376,6 +376,7 @@ window.Navbar = function (props) {
         : null
     ),
     link('profile.html', '个人简介'),
+    link('typewriter/', '打字练习'),
     link('contact.html', '联系我')
   );
 
