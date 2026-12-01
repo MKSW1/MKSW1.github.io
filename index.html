@@ -9,8 +9,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23ffb454' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='%23000' stroke='%237fdcff' stroke-width='1.4'/%3E%3C/svg%3E" />
 
 <link rel="stylesheet" href="load_source/fonts/google-fonts.css">
-<link rel="stylesheet" href="css/gargantua.css?v=20261201i">
-<link rel="stylesheet" href="css/liquid-glass-2026.css?v=20261203b">
+<link rel="stylesheet" href="css/gargantua.css?v=20261205a">
+<link rel="stylesheet" href="css/liquid-glass.css?v=20261205a">
+<link rel="stylesheet" href="css/glass-surfaces.css?v=20261205a">
+<script src="js/liquid-glass.js?v=20261205a" defer></script>
 <script src="js/gargantua-core.js?v=20261201i" defer></script>
 <script src="js/index-motion.js?v=20261201i" defer></script>
 <script type="importmap">
@@ -35,7 +37,7 @@
 </div>
 
 <!-- ======================= NAV ======================= -->
-<header class="g-nav">
+<header class="g-nav" data-lg-lens data-lg-strength="0.8">
   <a class="g-brand" href="index.html" aria-label="麦克斯韦妖 · 首页">
     <span class="g-brand-mark">M</span>
     <span class="g-brand-copy">
@@ -115,7 +117,7 @@
         <a class="g-btn" href="contact.html">建立联系 <span class="arrow">→</span></a>
       </div>
 
-      <div class="g-hero-stats g-reveal is-in" style="--d:400ms">
+      <div data-lg-lens data-lg-strength="0.9" class="g-hero-stats g-reveal is-in" style="--d:400ms">
         <div class="g-stat"><b>07</b><span>研究档案 / DOSSIERS</span></div>
         <div class="g-stat"><b>03</b><span>已交付系统 / SYSTEMS</span></div>
         <div class="g-stat"><b>82K</b><span>上下文窗口 / CONTEXT</span></div>
@@ -135,7 +137,7 @@
       <div class="row"><span class="k">FRAME RATE</span><span class="v" data-tel="fps">— FPS</span></div>
     </div>
 
-    <div class="g-deck" aria-label="黑洞视角控制">
+    <div data-lg-lens data-lg-strength="0.75" class="g-deck" aria-label="黑洞视角控制">
       <div class="g-deck-title">
         <span>VIEW CONTROL</span>
         <button class="g-deck-hud" type="button" data-hud-toggle aria-pressed="true"><span data-hud-label>HUD ON</span></button>

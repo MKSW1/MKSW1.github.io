@@ -87,14 +87,28 @@ window.fadeUp = {
 };
 
 /* ---------- FadingVideo (custom rAF crossfade, no CSS transitions) ---------- */
+/* A 20 MB background clip is a desktop-only luxury: phones get a static
+   gradient in the same palette instead of downloading it. */
+function videoAllowed() {
+  if (typeof window === 'undefined') return false;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-data: reduce)').matches) return false;
+  const conn = navigator.connection || {};
+  if (conn.saveData) return false;
+  if (/^(slow-)?2g$|^3g$/.test(conn.effectiveType || '')) return false;
+  return window.innerWidth >= 900;
+}
+
 window.FadingVideo = React.memo(function FadingVideo(props) {
   const src = props.src;
   const className = props.className;
   const style = props.style;
+  const allowed = React.useMemo(videoAllowed, []);
 
   const videoRef = React.useRef(null);
   const fadeRafRef = React.useRef(null);
   const fadingOutRef = React.useRef(false);
+  const visibleRef = React.useRef(true);
+  const armedRef = React.useRef(false);
 
   const FADE_MS = 500;
   const FADE_OUT_LEAD = 0.55;
@@ -127,10 +141,15 @@ window.FadingVideo = React.memo(function FadingVideo(props) {
       const video = videoRef.current;
       if (!video) return;
 
-      const onLoadedData = function () {
-        video.style.opacity = 0;
+      const maybePlay = function () {
+        if (!armedRef.current || !visibleRef.current) return;
         const p = video.play();
         if (p && p.catch) p.catch(function () {});
+      };
+
+      const onLoadedData = function () {
+        video.style.opacity = 0;
+        maybePlay();
         fadeTo(1, FADE_MS);
       };
 
@@ -163,8 +182,43 @@ window.FadingVideo = React.memo(function FadingVideo(props) {
       // Safety net: if metadata already loaded
       if (video.readyState >= 2) onLoadedData();
 
+      // Arm playback only once the page is loaded: the 20 MB hero clip must not
+      // compete with the LCP text.
+      const arm = function () {
+        armedRef.current = true;
+        maybePlay();
+      };
+      let armTimer = null;
+      if (document.readyState === 'complete') {
+        armTimer = setTimeout(arm, 220);
+      } else {
+        window.addEventListener('load', function () {
+          armTimer = setTimeout(arm, 220);
+        }, { once: true });
+      }
+
+      // Never decode a full-bleed video that nobody can see.
+      let io = null;
+      if ('IntersectionObserver' in window) {
+        io = new IntersectionObserver(
+          function (entries) {
+            const onScreen = entries[0].isIntersecting;
+            visibleRef.current = onScreen;
+            if (onScreen) {
+              maybePlay();
+            } else if (!video.paused) {
+              video.pause();
+            }
+          },
+          { threshold: 0.15 }
+        );
+        io.observe(video);
+      }
+
       return function () {
         if (fadeRafRef.current) cancelAnimationFrame(fadeRafRef.current);
+        if (armTimer) clearTimeout(armTimer);
+        if (io) io.disconnect();
         video.removeEventListener('loadeddata', onLoadedData);
         video.removeEventListener('timeupdate', onTimeUpdate);
         video.removeEventListener('ended', onEnded);
@@ -172,6 +226,23 @@ window.FadingVideo = React.memo(function FadingVideo(props) {
     },
     [fadeTo]
   );
+
+  if (!allowed) {
+    return React.createElement('div', {
+      className: className,
+      'aria-hidden': 'true',
+      style: Object.assign(
+        {
+          background:
+            'radial-gradient(95% 70% at 52% 10%, rgba(255, 176, 120, 0.26), transparent 64%),' +
+            'radial-gradient(70% 60% at 16% 34%, rgba(120, 190, 255, 0.14), transparent 70%),' +
+            'radial-gradient(80% 80% at 84% 92%, rgba(150, 120, 255, 0.12), transparent 72%),' +
+            'linear-gradient(180deg, #150f09, #0a0a0d 55%, #05060a)',
+        },
+        style
+      ),
+    });
+  }
 
   return React.createElement('video', {
     ref: videoRef,
@@ -181,7 +252,7 @@ window.FadingVideo = React.memo(function FadingVideo(props) {
     autoPlay: true,
     muted: true,
     playsInline: true,
-    preload: 'auto',
+    preload: 'metadata',
   });
 });
 
@@ -431,7 +502,12 @@ window.Navbar = function (props) {
     null,
     h(
       'nav',
-      { className: 'site-nav' + (scrolled ? ' is-scrolled' : ''), 'aria-label': '主导航' },
+      {
+        className: 'site-nav' + (scrolled ? ' is-scrolled' : ''),
+        'aria-label': '主导航',
+        'data-lg-lens': '',
+        'data-lg-strength': '0.8',
+      },
       h(
         'a',
         { className: 'site-brand', href: 'index.html', 'aria-label': '麦克斯韦妖 · 首页' },

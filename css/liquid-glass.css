@@ -1,0 +1,241 @@
+/* ============================================================
+   LIQUID GLASS · engine
+   ------------------------------------------------------------
+   Neutral, light-driven glass modelled on `liquid-glass-react`:
+   a refractive rim (SDF displacement), a two-layer specular edge,
+   a saturated backdrop and a floating shadow.
+
+   1. tokens
+   2. refraction (SDF lens)
+   3. ambient depth behind the page
+   4. motion
+   5. capability / preference fallbacks
+   ============================================================ */
+
+/* ---------------------------------------------------------- 1. tokens */
+:root {
+  color-scheme: dark;
+
+  /* tint is raw rgb so a page can shift it warm or cold */
+  --lg-tint: 16, 20, 28;
+  --lg-tint-deep: 8, 10, 15;
+
+  --lg-sat: 1.75;
+  --lg-bright: 1.06;
+
+  --lg-blur-xs: 6px;
+  --lg-blur-sm: 10px;
+  --lg-blur-md: 16px;
+  --lg-blur-lg: 24px;
+  --lg-blur-xl: 34px;
+
+  --lg-r-pill: 999px;
+  --lg-r-panel: 30px;
+  --lg-r-card: 22px;
+  --lg-r-chip: 12px;
+  --lg-r-well: 18px;
+
+  --lg-rim-strong: rgba(255, 255, 255, 0.9);
+  --lg-rim-mid: rgba(255, 255, 255, 0.32);
+  --lg-rim-soft: rgba(255, 255, 255, 0.15);
+  --lg-rim-faint: rgba(255, 255, 255, 0.07);
+
+  /* the 1px specular ring, light entering top-left */
+  --lg-rim-bg: linear-gradient(
+    var(--lg-angle, 152deg),
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 255, 255, 0.34) 13%,
+    rgba(255, 255, 255, 0) 34%,
+    rgba(255, 255, 255, 0) 58%,
+    rgba(255, 255, 255, 0.16) 80%,
+    rgba(255, 255, 255, 0.56) 100%
+  );
+
+  /* light pooling in the slab */
+  --lg-sheen-bg:
+    radial-gradient(130% 120% at var(--lg-hx, 16%) var(--lg-hy, -14%),
+      rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0) 46%),
+    radial-gradient(90% 80% at 92% 118%,
+      rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 32%);
+
+  --lg-bevel:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -14px 26px -22px rgba(0, 0, 0, 0.6);
+  --lg-bevel-soft:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -12px 22px -20px rgba(0, 0, 0, 0.46);
+
+  --lg-shadow-float:
+    0 1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 40px -20px rgba(0, 0, 0, 0.85),
+    0 52px 96px -60px rgba(0, 0, 0, 0.9);
+  --lg-shadow-lift:
+    0 1px 0 rgba(255, 255, 255, 0.07),
+    0 30px 62px -24px rgba(0, 0, 0, 0.9),
+    0 80px 130px -70px rgba(0, 0, 0, 0.95);
+  --lg-shadow-near:
+    0 2px 5px rgba(0, 0, 0, 0.26),
+    0 10px 24px -14px rgba(0, 0, 0, 0.58);
+
+  --lg-angle: 152deg;
+  --lg-hx: 16%;
+  --lg-hy: -14%;
+}
+
+/* warm paper family (contact / typewriter) */
+body.tw-body {
+  --lg-tint: 32, 25, 17;
+  --lg-tint-deep: 17, 12, 8;
+  --lg-rim-strong: rgba(255, 247, 232, 0.88);
+  --lg-rim-mid: rgba(255, 240, 214, 0.28);
+  --lg-sat: 1.5;
+  --lg-bright: 1.04;
+}
+
+/* ------------------------------------------------------ 2. refraction */
+/* The lens is a pseudo element under the content. clip-path (not
+   border-radius) is what clips the oversized SVG filter output back to the
+   rounded silhouette. */
+[data-lg-lens] {
+  position: relative;
+  isolation: isolate;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-lg-lens]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  background: transparent;
+  -webkit-backdrop-filter: blur(var(--lg-lens-blur, var(--lg-blur-md)))
+    saturate(var(--lg-lens-sat, var(--lg-sat))) brightness(var(--lg-lens-bright, var(--lg-bright)));
+  backdrop-filter: blur(var(--lg-lens-blur, var(--lg-blur-md)))
+    saturate(var(--lg-lens-sat, var(--lg-sat))) brightness(var(--lg-lens-bright, var(--lg-bright)));
+  filter: var(--lg-fx, none);
+  clip-path: inset(0 round var(--lg-r, 24px));
+  pointer-events: none;
+}
+
+/* content must stay above the lens */
+[data-lg-lens] > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* fixed chrome that already has absolute children keeps its own stack */
+[data-lg-lens] > .g-mobile-panel,
+[data-lg-lens] > .site-mobile-panel {
+  z-index: 60;
+}
+
+/* -------------------------------------------------- 3. ambient depth */
+/* Glass needs light behind it. These fields give each section something to
+   bend without extra images or DOM. */
+.g-main,
+.g-footer {
+  position: relative;
+}
+
+body.g-body #g-hero::before,
+body.g-body .g-page-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(98deg, rgba(2, 4, 10, 0.9) 0%, rgba(2, 4, 10, 0.72) 26%, rgba(2, 4, 10, 0.32) 48%, rgba(2, 4, 10, 0) 66%),
+    linear-gradient(0deg, rgba(2, 4, 10, 0.78) 0%, rgba(2, 4, 10, 0) 34%),
+    radial-gradient(58% 52% at 18% 34%, rgba(127, 220, 255, 0.06), transparent 70%);
+  z-index: -1;
+}
+
+.g-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(44% 40% at 8% 2%, rgba(127, 220, 255, 0.14), transparent 68%),
+    radial-gradient(40% 44% at 92% 14%, rgba(255, 180, 84, 0.11), transparent 70%),
+    radial-gradient(52% 46% at 50% 100%, rgba(126, 108, 255, 0.1), transparent 72%);
+  z-index: 0;
+}
+
+.g-section > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* page-level wash + grain: kills banding on wide dark gradients */
+body.lg-body::before,
+body.tw-body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    radial-gradient(62% 52% at 10% -4%, rgba(127, 220, 255, 0.035), transparent 62%),
+    radial-gradient(56% 48% at 94% 6%, rgba(255, 180, 84, 0.028), transparent 64%);
+}
+
+body.lg-body::after,
+body.g-body::after,
+body.tw-body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  pointer-events: none;
+  opacity: 0.018;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* --------------------------------------------------------- 4. motion */
+.lg-lift {
+  transition:
+    transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.42s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.42s ease,
+    border-color 0.42s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lg-lift:hover { transform: translateY(-3px); }
+  .lg-lift:active { transform: translateY(-1px) scale(0.997); }
+}
+
+/* ------------------------------------------- 5. capability fallbacks */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-lg-lens]::before {
+    background: rgba(var(--lg-tint-deep), 0.84);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-lift,
+  .lg-lift:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  [data-lg-lens]::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(var(--lg-tint-deep), 0.9);
+  }
+}
+
+/* set by the runtime on low-memory / data-saver devices */
+body.lg-lite [data-lg-lens]::before {
+  filter: none;
+  -webkit-backdrop-filter: blur(var(--lg-blur-sm)) saturate(1.25);
+  backdrop-filter: blur(var(--lg-blur-sm)) saturate(1.25);
+}
