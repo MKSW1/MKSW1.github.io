@@ -1342,3 +1342,204 @@ body.hud-off .g-corners { opacity: 0; pointer-events: none; }
   .g-eyebrow .dot, .g-fallback::before { animation: none; }
   .g-card, .g-btn, .g-log-row { transition: none; }
 }
+
+/* ============================================================
+   Homepage scroll choreography
+   ============================================================ */
+
+/* Header condenses into a mission bar after the first scroll */
+.g-nav {
+  border-bottom: 1px solid transparent;
+  transition: padding 0.35s ease, background 0.35s ease, border-color 0.35s ease, backdrop-filter 0.35s ease;
+}
+.g-nav.is-scrolled {
+  padding-top: calc(8px + var(--safe-top));
+  padding-bottom: 8px;
+  background: rgba(1, 3, 8, 0.86);
+  border-bottom-color: rgba(127, 220, 255, 0.13);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.g-nav.is-scrolled .g-brand-mark {
+  width: 34px;
+  height: 34px;
+  font-size: 20px;
+}
+.g-brand-mark { transition: width 0.35s ease, height 0.35s ease, font-size 0.35s ease; }
+.g-brand-copy small { transition: opacity 0.3s ease; }
+.g-nav.is-scrolled .g-brand-copy small { opacity: 0.6; }
+
+/* Hero lines rise out of a mask on load */
+.g-title .g-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.045em;
+  padding-right: 0.09em;
+  margin-right: -0.09em;
+}
+.g-title .g-line > span {
+  display: inline-block;
+  transform: translateY(115%);
+  opacity: 0;
+  animation: gLineUp 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.g-title .g-line:nth-child(2) > span { animation-delay: 0.11s; }
+.g-title > small { animation: gSmallIn 0.9s 0.34s both; }
+@keyframes gLineUp {
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes gSmallIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Hero dissolves into the deep field while the black hole stays put */
+#g-hero { --hero-p: 0; }
+.g-hero-inner {
+  transform: translate3d(0, calc(var(--hero-p) * -72px), 0) scale(calc(1 - var(--hero-p) * 0.045));
+  opacity: calc(1 - var(--hero-p) * 1.28);
+  transform-origin: left 40%;
+  will-change: transform, opacity;
+}
+.g-clock,
+.g-telemetry {
+  opacity: calc(1 - var(--hero-p) * 1.5);
+}
+.g-deck {
+  opacity: calc(1 - var(--hero-p) * 1.15);
+}
+.g-scroll-hint {
+  opacity: calc(1 - var(--hero-p) * 3);
+}
+#g-hero.is-deep .g-hero-inner,
+#g-hero.is-deep .g-deck { pointer-events: none; }
+
+/* Depth rail on the right */
+.g-progress {
+  position: fixed;
+  right: 22px;
+  top: 50%;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  transform: translateY(-50%) translateX(12px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s;
+}
+.g-progress.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%);
+}
+.g-progress-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--mono);
+  font-size: 7px;
+  letter-spacing: 0.26em;
+  color: var(--cyan-dim);
+  white-space: nowrap;
+}
+.g-progress-track {
+  position: relative;
+  width: 1px;
+  height: 118px;
+  background: rgba(127, 220, 255, 0.16);
+  overflow: hidden;
+}
+.g-progress-track i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--cyan), var(--amber));
+  transform: scaleY(var(--progress, 0));
+  transform-origin: top;
+  transition: transform 0.12s linear;
+  box-shadow: 0 0 8px rgba(127, 220, 255, 0.5);
+}
+.g-progress-track::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 5px;
+  height: 5px;
+  transform: translate(-50%, 50%) rotate(45deg);
+  border: 1px solid var(--amber-dim);
+}
+.g-progress-pct {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  color: var(--amber);
+}
+
+/* Richer section reveals */
+.g-section-head.g-reveal .g-kicker::before {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.9s 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.g-section-head.g-reveal.is-in .g-kicker::before { transform: scaleX(1); }
+
+.g-card.g-reveal {
+  transform: translateY(36px) scale(0.962);
+  filter: blur(8px);
+  transition-duration: 1s;
+}
+.g-card.g-reveal.is-in { transform: none; filter: none; }
+.g-card.g-reveal.is-in:hover { transform: translateY(-3px); }
+
+.g-log-row.g-reveal {
+  transform: translateX(-26px);
+  filter: blur(4px);
+  transition-duration: 0.85s;
+}
+.g-log-row.g-reveal.is-in { transform: none; filter: none; }
+
+/* Movement texture */
+#g-fx { transition: opacity 0.3s ease, filter 0.3s ease; }
+body.is-scrolling #g-fx { opacity: 0.8; filter: brightness(1.35); }
+
+@media (max-width: 1024px) {
+  .g-progress { display: none; }
+}
+@media (max-width: 760px) {
+  .g-hero-inner {
+    transform: translate3d(0, calc(var(--hero-p) * -44px), 0);
+  }
+  .g-title .g-line { padding-right: 0; margin-right: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .g-title .g-line > span,
+  .g-title > small { animation: none; opacity: 1; transform: none; }
+  .g-hero-inner { transform: none; opacity: 1; }
+  .g-clock, .g-telemetry, .g-deck, .g-scroll-hint { opacity: 1; }
+  .g-progress { display: none; }
+  #g-fx { transition: none; }
+  .g-card.g-reveal, .g-log-row.g-reveal { transform: none; filter: none; }
+  .g-section-head.g-reveal .g-kicker::before { transform: scaleX(1); transition: none; }
+}
+
+/* Hero load choreography (children of the already-visible hero) */
+#g-hero .g-eyebrow { animation: gFadeUp 0.8s 0.04s both; }
+#g-hero .g-sub { animation: gFadeUp 0.9s 0.24s both; }
+#g-hero .g-tags { animation: gFadeUp 0.9s 0.32s both; }
+#g-hero .g-cta { animation: gFadeUp 0.9s 0.4s both; }
+#g-hero .g-hero-stats { animation: gFadeUp 0.95s 0.48s both; }
+@keyframes gFadeUp {
+  from { opacity: 0; transform: translateY(16px); filter: blur(5px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #g-hero .g-eyebrow,
+  #g-hero .g-sub,
+  #g-hero .g-tags,
+  #g-hero .g-cta,
+  #g-hero .g-hero-stats { animation: none; opacity: 1; transform: none; filter: none; }
+}

@@ -100,6 +100,7 @@ export function createGargantua(canvas, opts = {}) {
   let cineBlend = null;
   let flight = null;
   let tShader = 0;
+  let scrollDepth = 0;
 
   const cameraPos = new THREE.Vector3();
   const target = new THREE.Vector3(0, 0, 0);
@@ -275,6 +276,8 @@ export function createGargantua(canvas, opts = {}) {
     rayUni.uTime.value = tShader;
     rayUni.uCamPos.value.copy(camera.position);
     rayUni.uCamTarget.value.copy(target);
+    // Scroll-driven lens pull: the hole recedes a touch while the hero fades.
+    rayUni.uFov.value = 1 / Math.tan((44 + scrollDepth * 7) * DEG / 2);
     compUni.uTime.value = tShader;
 
     try {
@@ -420,6 +423,7 @@ export function createGargantua(canvas, opts = {}) {
       if (active) clock.getDelta();
     },
     setMaxFps(v) { maxFps = clamp(v, 10, 60); },
+    setScrollDepth(v) { scrollDepth = clamp(v || 0, 0, 1); },
     dispose() {
       disposed = true;
       cancelAnimationFrame(rafId);

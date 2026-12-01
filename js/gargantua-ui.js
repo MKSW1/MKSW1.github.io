@@ -1,7 +1,7 @@
 // GARGANTUA · WebGL scene + telemetry wiring.
 // Basic page chrome lives in gargantua-core.js (plain script), so it keeps
 // working even when this module or WebGL fails.
-import { createGargantua } from '../load_source/gargantua/engine.js?v=20261201b';
+import { createGargantua } from '../load_source/gargantua/engine.js?v=20261201f';
 
 function setupViewButtons(scene) {
   const buttons = Array.from(document.querySelectorAll('[data-view]'));

@@ -9,8 +9,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23ffb454' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='%23000' stroke='%237fdcff' stroke-width='1.4'/%3E%3C/svg%3E" />
 
 <link rel="stylesheet" href="load_source/fonts/google-fonts.css">
-<link rel="stylesheet" href="css/gargantua.css?v=20261201b">
-<script src="js/gargantua-core.js?v=20261201b" defer></script>
+<link rel="stylesheet" href="css/gargantua.css?v=20261201f">
+<script src="js/gargantua-core.js?v=20261201f" defer></script>
+<script src="js/index-motion.js?v=20261201f" defer></script>
 <script type="importmap">
 {
   "imports": {
@@ -26,6 +27,11 @@
 <div class="g-fallback" aria-hidden="true"><span class="g-fallback-note">静态海报模式 · 当前浏览器未启用 WebGL</span></div>
 <div id="g-fx" aria-hidden="true"></div>
 <div class="g-corners" aria-hidden="true"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></div>
+<div class="g-progress" aria-hidden="true">
+  <span class="g-progress-label" data-progress-label>00 / HERO</span>
+  <span class="g-progress-track"><i></i></span>
+  <span class="g-progress-pct" data-progress-pct>000%</span>
+</div>
 
 <!-- ======================= NAV ======================= -->
 <header class="g-nav">
@@ -81,12 +87,12 @@
 
 <main class="g-main">
   <!-- ======================= HERO ======================= -->
-  <section id="g-hero">
+  <section id="g-hero" data-section-label="00 / HERO">
     <div class="g-hero-inner">
       <div class="g-eyebrow g-reveal is-in"><span class="dot"></span> SYSTEM ONLINE · AI × SECURITY RESEARCHER</div>
       <h1 class="g-title g-reveal is-in" style="--d:80ms">
-        在代码与漏洞之间<br>
-        <em>寻找秩序</em>
+        <span class="g-line"><span>在代码与漏洞之间</span></span>
+        <span class="g-line"><span><em>寻找秩序</em></span></span>
         <small>MAXWELL'S DEMON · 极客 / 安全研究员</small>
       </h1>
       <p class="g-sub g-reveal is-in" style="--d:160ms">
@@ -146,7 +152,7 @@
   </section>
 
   <!-- ======================= RESEARCH ======================= -->
-  <section class="g-section" id="research">
+  <section class="g-section" id="research" data-section-label="01 / RESEARCH">
     <div class="g-section-inner">
       <div class="g-section-head g-reveal">
         <div>
@@ -201,7 +207,7 @@
   </section>
 
   <!-- ======================= SOFTWARE ======================= -->
-  <section class="g-section" id="software">
+  <section class="g-section" id="software" data-section-label="02 / SYSTEMS">
     <div class="g-section-inner">
       <div class="g-section-head g-reveal">
         <div>
@@ -265,7 +271,7 @@
   </section>
 
   <!-- ======================= ARCHIVE ======================= -->
-  <section class="g-section" id="archive">
+  <section class="g-section" id="archive" data-section-label="03 / ARCHIVE">
     <div class="g-section-inner">
       <div class="g-section-head g-reveal">
         <div>
@@ -324,9 +330,9 @@
 </main>
 
 <!-- ======================= FOOTER ======================= -->
-<footer class="g-footer">
+<footer class="g-footer" data-section-label="END / TRANSMISSION">
   <div class="g-footer-inner">
-    <div class="g-footer-top">
+    <div class="g-footer-top g-reveal">
       <div>
         <div class="g-kicker" style="margin-bottom:10px">TRANSMISSION END · 2026</div>
         <h2 class="g-footer-title">让我们交换<br><em>一些有用的东西</em></h2>
@@ -340,7 +346,7 @@
         <a href="https://pic.hc833a1c8.nyat.app:57379/" target="_blank" rel="noopener">OpenCraft ↗</a>
       </div>
     </div>
-    <div class="g-footer-bottom">
+    <div class="g-footer-bottom g-reveal" style="--d:120ms">
       <span>© 2026 麦克斯韦妖 · MAXWELL'S DEMON</span>
       <span>BLACK HOLE RAYTRACING ADAPTED FROM GARGANTUA · STATIC SITE</span>
       <span>BUILD · <a href="https://github.com/MKSW1/MKSW1.github.io" target="_blank" rel="noopener">MKSW1.github.io</a></span>
@@ -349,7 +355,7 @@
 </footer>
 
 <script type="module">
-  import { mountGargantuaPage } from './js/gargantua-ui.js?v=20261201b';
+  import { mountGargantuaPage } from './js/gargantua-ui.js?v=20261201f';
   window.__gargantua = mountGargantuaPage(document.getElementById('view'), { heroSelector: '#g-hero' });
 </script>
 </body>
