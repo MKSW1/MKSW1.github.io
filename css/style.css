@@ -678,3 +678,75 @@ img, video, pre, table { max-width: 100%; }
   .tag { font-size: 10px; padding: 3px 10px; }
   .liquid-glass.rounded-full { max-width: 100%; }
 }
+
+/* ============================================================
+   Liquid glass refinement + tighter content rhythm
+   ============================================================ */
+.content-section {
+  padding: clamp(38px, 5vw, 60px) clamp(18px, 4vw, 32px);
+}
+.section-label { margin-bottom: 10px; }
+.section-title { margin-bottom: 18px; }
+.info-grid { gap: 16px; }
+
+.liquid-glass,
+.tech-card,
+.info-item,
+.tag {
+  background-image: linear-gradient(135deg,
+    rgba(255, 255, 255, 0.07) 0%,
+    rgba(255, 255, 255, 0.012) 42%,
+    rgba(127, 220, 255, 0.03) 100%);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.16),
+    0 16px 44px rgba(0, 0, 0, 0.28);
+}
+
+.tech-card,
+.info-item {
+  border-radius: 20px;
+}
+
+.formula {
+  margin: 20px auto;
+  padding: 22px 16px;
+  border: 1px solid rgba(127, 220, 255, 0.12);
+  border-radius: 18px;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.008) 48%, rgba(127, 220, 255, 0.025));
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12), 0 14px 34px rgba(0, 0, 0, 0.24);
+}
+
+@media (max-width: 760px) {
+  .content-section { padding-top: 30px; padding-bottom: 30px; }
+  .liquid-glass,
+  .tech-card,
+  .info-item,
+  .tag {
+    backdrop-filter: blur(9px) saturate(130%);
+    -webkit-backdrop-filter: blur(9px) saturate(130%);
+  }
+  .formula {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+}
+
+/* Anchor offset for long-form pages */
+.content-section { scroll-margin-top: 88px; }
+
+/* Fixed React navbar becomes a glass bar while scrolling */
+.site-nav.is-scrolled {
+  background: rgba(4, 4, 6, 0.88);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.site-nav {
+  border-bottom: 1px solid transparent;
+  transition: background 0.3s ease, border-color 0.3s ease, backdrop-filter 0.3s ease;
+}

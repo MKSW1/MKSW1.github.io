@@ -7,7 +7,6 @@
     var hero = document.getElementById('g-hero');
     if (!hero) return;
 
-    var nav = document.querySelector('.g-nav');
     var progress = document.querySelector('.g-progress');
     var progressLabel = document.querySelector('[data-progress-label]');
     var progressPct = document.querySelector('[data-progress-pct]');
@@ -42,8 +41,6 @@
       var heroP = Math.min(1, Math.max(0, (y - heroH * 0.05) / Math.max(1, heroH * 1.05)));
       hero.style.setProperty('--hero-p', heroP.toFixed(4));
       hero.classList.toggle('is-deep', heroP > 0.34);
-
-      if (nav) nav.classList.toggle('is-scrolled', y > 36);
 
       if (progress) {
         var max = Math.max(1, docH - window.innerHeight);

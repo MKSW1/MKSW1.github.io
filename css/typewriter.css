@@ -839,3 +839,68 @@ body.tw-no-webgl .tw-fallback { opacity: 1; }
   .tw-eyebrow .dot, .tw-status i, .tw-title .cursor, .tw-scroll::after { animation: none; }
   .tw-channel, .tw-topic, .tw-btn { transition: none; }
 }
+
+/* ============================================================
+   Liquid glass dark panels + tighter section rhythm
+   ============================================================ */
+.tw-section {
+  padding: clamp(42px, 5vw, 72px) var(--tw-edge);
+}
+.tw-section-head { margin-bottom: clamp(20px, 3vw, 32px); }
+.tw-footer {
+  padding: clamp(32px, 4vw, 54px) var(--tw-edge) calc(20px + var(--safe-bottom));
+}
+.tw-footer-bottom { margin-top: 26px; }
+
+.tw-nav {
+  background: linear-gradient(180deg, rgba(7, 5, 4, 0.92), rgba(7, 5, 4, 0.42) 72%, transparent);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  border-bottom: 1px solid rgba(196, 154, 98, 0.12);
+}
+
+.tw-rule,
+.tw-form-intro {
+  border-radius: 16px;
+  background-color: rgba(12, 9, 6, 0.55);
+  background-image: linear-gradient(155deg,
+    rgba(196, 154, 98, 0.09) 0%,
+    rgba(12, 9, 6, 0.28) 48%,
+    rgba(12, 9, 6, 0.62) 100%);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 44px rgba(0, 0, 0, 0.3);
+}
+
+.tw-faq details {
+  border-radius: 14px;
+  background-color: rgba(12, 9, 6, 0.5);
+  background-image: linear-gradient(150deg, rgba(196, 154, 98, 0.06), rgba(12, 9, 6, 0.24) 52%, rgba(12, 9, 6, 0.52));
+  backdrop-filter: blur(14px) saturate(125%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 30px rgba(0, 0, 0, 0.26);
+}
+.tw-faq details[open] {
+  background-image: linear-gradient(150deg, rgba(196, 154, 98, 0.1), rgba(12, 9, 6, 0.34) 52%, rgba(12, 9, 6, 0.58));
+}
+
+@media (max-width: 760px) {
+  .tw-section { padding-top: 30px; padding-bottom: 30px; }
+  .tw-rule,
+  .tw-form-intro,
+  .tw-faq details {
+    backdrop-filter: blur(9px) saturate(120%);
+    -webkit-backdrop-filter: blur(9px) saturate(120%);
+  }
+}
+
+/* Anchor offset + scrolled nav state */
+.tw-section { scroll-margin-top: calc(84px + var(--safe-top)); }
+.tw-nav.is-scrolled {
+  background: rgba(7, 5, 4, 0.94);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+}
+
+.tw-nav { transition: background 0.3s ease, box-shadow 0.3s ease, backdrop-filter 0.3s ease; }

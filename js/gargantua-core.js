@@ -77,6 +77,23 @@
     });
   }
 
+  function setupNavScroll() {
+    var nav = document.querySelector('.g-nav');
+    if (!nav) return;
+    var ticking = false;
+    function update() {
+      nav.classList.toggle('is-scrolled', window.scrollY > 36);
+      ticking = false;
+    }
+    window.addEventListener('scroll', function () {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(update);
+      }
+    }, { passive: true });
+    update();
+  }
+
   function setupNavDetails() {
     var drops = Array.prototype.slice.call(document.querySelectorAll('details.g-drop'));
     if (!drops.length) return;
@@ -92,6 +109,7 @@
     setupMenu();
     setupReveals();
     setupHudToggle();
+    setupNavScroll();
     setupNavDetails();
   });
 })();

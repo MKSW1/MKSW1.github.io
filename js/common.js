@@ -274,6 +274,28 @@ window.Navbar = function (props) {
 
   const dropRef = React.useRef(null);
 
+  const scrolledState = useState(false);
+  const scrolled = scrolledState[0];
+  const setScrolled = scrolledState[1];
+
+  React.useEffect(function () {
+    let ticking = false;
+    const update = function () {
+      const next = window.scrollY > 30;
+      setScrolled(function (prev) { return prev === next ? prev : next; });
+      ticking = false;
+    };
+    const onScroll = function () {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(update);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    update();
+    return function () { window.removeEventListener('scroll', onScroll); };
+  }, []);
+
   const primaryHrefs = ['index.html', 'software.html', 'profile.html', 'contact.html'];
   const researchHrefs = [
     'diffusion-transformer.html',
@@ -408,7 +430,7 @@ window.Navbar = function (props) {
     null,
     h(
       'nav',
-      { className: 'site-nav', 'aria-label': '主导航' },
+      { className: 'site-nav' + (scrolled ? ' is-scrolled' : ''), 'aria-label': '主导航' },
       h(
         'a',
         { className: 'site-brand', href: 'index.html', 'aria-label': '麦克斯韦妖 · 首页' },
