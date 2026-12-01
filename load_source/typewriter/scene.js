@@ -11,16 +11,18 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: !coarse,
   alpha: false,
   powerPreference: 'high-performance',
   stencil: false,
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.35 : 1.9));
+let pixelCap = coarse ? 1.15 : 1.55;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelCap));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.98;
-renderer.shadowMap.enabled = !coarse;
+renderer.toneMappingExposure = 0.94;
+let shadowsEnabled = !coarse;
+renderer.shadowMap.enabled = shadowsEnabled;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
@@ -217,11 +219,40 @@ function makeKeyTexture(letter) {
   c.width = 128; c.height = 128;
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 128, 128);
-  ctx.fillStyle = 'rgba(38,29,20,.92)';
-  ctx.font = '600 62px "Courier New", monospace';
+  ctx.fillStyle = 'rgba(34,25,17,.96)';
+  ctx.font = '700 76px "Courier New", monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(letter, 64, 68);
+  ctx.fillText(letter, 64, 70);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function makeScaleTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 48;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 1024, 48);
+  ctx.fillStyle = 'rgba(12, 18, 16, .92)';
+  ctx.fillRect(0, 0, 1024, 48);
+  ctx.strokeStyle = 'rgba(216, 196, 155, .7)';
+  ctx.fillStyle = 'rgba(216, 196, 155, .7)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 84; i++) {
+    const x = 8 + i * 12;
+    const tall = i % 10 === 0;
+    ctx.beginPath();
+    ctx.moveTo(x, 48);
+    ctx.lineTo(x, tall ? 12 : 30);
+    ctx.stroke();
+    if (tall) {
+      ctx.font = '9px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(i), x, 9);
+    }
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -251,7 +282,7 @@ function makePlaqueTexture() {
 
 /* ------------------------------------------------------------ desk */
 M.wood = new THREE.MeshStandardMaterial({ map: makeWoodTexture(), color: 0x6b4430, roughness: 0.68, metalness: 0.05 });
-M.paper = new THREE.MeshStandardMaterial({ map: makePaperTexture(), color: 0xd9cdb6, roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide });
+M.paper = new THREE.MeshStandardMaterial({ map: makePaperTexture(), color: 0xb9aa90, roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide });
 
 const desk = mesh(new THREE.BoxGeometry(88, 1.8, 54), M.wood, 0, -0.9, 0);
 desk.receiveShadow = !coarse;
@@ -289,53 +320,98 @@ const deck = mesh(roundedBoxGeometry(10.8, 4.2, 0.42, 0.28), M.enamelDark, 0, -0
 deckGroup.add(deck);
 
 const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM', '1234567'];
-const keyMeshes = [];
-const keyGeom = new THREE.CylinderGeometry(0.34, 0.38, 0.26, 20);
-const ringGeom = new THREE.TorusGeometry(0.37, 0.045, 6, 20);
-const stemGeom = new THREE.CylinderGeometry(0.1, 0.12, 0.32, 8);
-const topGeom = new THREE.CircleGeometry(0.32, 20);
+const keyCount = keyRows.reduce((n, row) => n + row.length, 0);
+const keyGeom = new THREE.CylinderGeometry(0.4, 0.43, 0.28, 20);
+const ringGeom = new THREE.TorusGeometry(0.43, 0.048, 6, 20);
+const stemGeom = new THREE.CylinderGeometry(0.11, 0.13, 0.34, 8);
+const labelGeom = new THREE.CircleGeometry(0.365, 24);
 
-keyRows.forEach((row, rowIndex) => {
-  const spacing = rowIndex === 3 ? 0.98 : 0.95;
-  const z = 1.35 - rowIndex * 0.9;
-  row.split('').forEach((letter, i) => {
-    const x = (i - (row.length - 1) / 2) * spacing;
-    const key = new THREE.Group();
-    key.position.set(x, 0.16, z);
-
-    const stem = mesh(stemGeom, M.brassDim, 0, -0.12, 0);
-    key.add(stem);
-
-    const cap = mesh(keyGeom, M.cream, 0, 0.15, 0);
-    key.add(cap);
-
-    const ring = mesh(ringGeom, M.keyRing, 0, 0.28, 0);
-    ring.rotation.x = Math.PI / 2;
-    key.add(ring);
-
-    const top = new THREE.Mesh(topGeom, new THREE.MeshBasicMaterial({
-      map: makeKeyTexture(letter), transparent: true, depthWrite: false,
-    }));
-    top.rotation.x = -Math.PI / 2;
-    top.position.y = 0.285;
-    key.add(top);
-
-    key.userData.baseY = 0.16;
-    key.userData.press = -1;
-    keyMeshes.push(key);
-    deckGroup.add(key);
-  });
+// One draw call per key part instead of 100+ individual meshes.
+const capMesh = new THREE.InstancedMesh(keyGeom, M.cream, keyCount);
+const ringMesh = new THREE.InstancedMesh(ringGeom, M.keyRing, keyCount);
+const stemMesh = new THREE.InstancedMesh(stemGeom, M.brassDim, keyCount);
+[capMesh, ringMesh, stemMesh].forEach((m) => {
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.castShadow = shadowsEnabled;
+  m.frustumCulled = false;
+  deckGroup.add(m);
 });
 
+const keyData = [];
+const keyByLetter = {};
+const keyDummy = new THREE.Object3D();
+
+function setKeyMatrices(key, pressOffset) {
+  keyDummy.rotation.set(0, 0, 0);
+  keyDummy.position.set(key.x, 0.31 - pressOffset, key.z);
+  keyDummy.updateMatrix();
+  capMesh.setMatrixAt(key.index, keyDummy.matrix);
+
+  keyDummy.rotation.set(Math.PI / 2, 0, 0);
+  keyDummy.position.set(key.x, 0.44 - pressOffset, key.z);
+  keyDummy.updateMatrix();
+  ringMesh.setMatrixAt(key.index, keyDummy.matrix);
+
+  keyDummy.rotation.set(0, 0, 0);
+  keyDummy.position.set(key.x, 0.04 - pressOffset, key.z);
+  keyDummy.updateMatrix();
+  stemMesh.setMatrixAt(key.index, keyDummy.matrix);
+
+  key.label.position.y = 0.452 - pressOffset;
+}
+
+let keyIndex = 0;
+keyRows.forEach((row, rowIndex) => {
+  const spacing = rowIndex === 3 ? 0.99 : 0.96;
+  const baseZ = 1.35 - rowIndex * 0.9;
+  row.split('').forEach((letter, i) => {
+    const x = (i - (row.length - 1) / 2) * spacing;
+    // A gentle banked arc, like a real typewriter keyboard.
+    const z = baseZ - Math.abs(x) * 0.035;
+    const label = new THREE.Mesh(labelGeom, new THREE.MeshBasicMaterial({
+      map: makeKeyTexture(letter), transparent: true, depthWrite: false,
+    }));
+    label.rotation.x = -Math.PI / 2;
+    label.position.set(x, 0.452, z);
+    label.renderOrder = 2;
+    deckGroup.add(label);
+
+    const key = { letter, x, z, index: keyIndex, label, press: -1 };
+    keyByLetter[letter] = key;
+    keyData.push(key);
+    setKeyMatrices(key, 0);
+    keyIndex += 1;
+  });
+});
+capMesh.instanceMatrix.needsUpdate = true;
+ringMesh.instanceMatrix.needsUpdate = true;
+stemMesh.instanceMatrix.needsUpdate = true;
+
 // space bar
-const space = mesh(new THREE.BoxGeometry(3.2, 0.16, 0.32), M.cream, 0, 0.16, 2.02);
-space.position.y = 0.3;
+const space = mesh(new THREE.BoxGeometry(3.2, 0.16, 0.32), M.cream, 0, 0.3, 2.02);
+space.userData.baseY = 0.3;
+space.userData.press = -1;
 deckGroup.add(space);
 
 // side rails
 for (const side of [-1, 1]) {
   const rail = mesh(new THREE.BoxGeometry(0.22, 0.26, 4.3), M.brassDim, side * 5.45, 0.12, 0);
   deckGroup.add(rail);
+
+  // rounded enamel cheeks and a thin brass pinstripe
+  const cheek = mesh(roundedBoxGeometry(0.52, 6.7, 1.35, 0.2), M.enamel, side * 5.62, 0.72, 0);
+  machine.add(cheek);
+  const stripe = mesh(new THREE.BoxGeometry(0.035, 0.55, 6.15), M.brass, side * 5.89, 1.22, 0);
+  machine.add(stripe);
+}
+
+// front lip, corner screws and a small maker badge
+const frontLip = mesh(new THREE.BoxGeometry(11.2, 0.1, 0.12), M.brassDim, 0, 2.02, 3.7);
+machine.add(frontLip);
+for (const x of [-4.9, 4.9]) {
+  const screw = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 12), M.brass, x, 1.62, 3.73);
+  screw.rotation.x = Math.PI / 2;
+  machine.add(screw);
 }
 
 // rear housing
@@ -350,13 +426,18 @@ const bar = mesh(new THREE.CylinderGeometry(0.1, 0.1, 10.2, 12), M.brass, 0, 2.0
 bar.rotation.z = Math.PI / 2;
 machine.add(bar);
 
-// typebar fan
-const pivot = new THREE.Vector3(0, 2.1, 0.2);
-for (let i = 0; i < 13; i++) {
-  const t = (i / 12 - 0.5) * 1.5;
-  const end = new THREE.Vector3(t * 2.4, 4.15, -1.35 + Math.abs(t) * 0.15);
-  const rod = cylinderBetween(pivot, end, 0.028, M.chrome);
-  machine.add(rod);
+// typebar fan: each bar pivots from the basket and lifts on a keystroke
+const typebarPivot = new THREE.Vector3(0, 2.1, 0.2);
+const typebars = [];
+for (let i = 0; i < 15; i++) {
+  const t = (i / 14 - 0.5) * 1.6;
+  const end = new THREE.Vector3(t * 2.5, 4.12, -1.35 + Math.abs(t) * 0.15).sub(typebarPivot);
+  const barGroup = new THREE.Group();
+  barGroup.position.copy(typebarPivot);
+  const rod = cylinderBetween(new THREE.Vector3(0, 0, 0), end, 0.028, M.chrome);
+  barGroup.add(rod);
+  machine.add(barGroup);
+  typebars.push({ group: barGroup, hit: -1, side: t });
 }
 
 // carriage
@@ -404,6 +485,38 @@ for (const side of [-1, 1]) {
 const ribbonBridge = mesh(new THREE.BoxGeometry(7.7, 0.1, 0.1), M.ribbon, 0, 3.18, -1.85);
 carriage.add(ribbonBridge);
 
+// carriage scale, bail rollers and ribbon vibrator
+const scale = new THREE.Mesh(
+  new THREE.PlaneGeometry(9.4, 0.26),
+  new THREE.MeshBasicMaterial({ map: makeScaleTexture(), transparent: true })
+);
+scale.position.set(0, 3.03, -0.28);
+carriage.add(scale);
+
+for (const side of [-1, 1]) {
+  const roller = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.44, 12), M.rubber, side * 2.55, 4.54, -0.5);
+  roller.rotation.z = Math.PI / 2;
+  carriage.add(roller);
+}
+
+const vibrator = mesh(new THREE.BoxGeometry(0.55, 0.3, 0.16), M.enamelDark, 0, 3.18, -1.08);
+carriage.add(vibrator);
+const vibratorPin = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.38, 8), M.brass, 0, 3.32, -1.08);
+vibratorPin.rotation.z = Math.PI / 2;
+carriage.add(vibratorPin);
+
+// carriage return lever on the left, like the original machine
+const returnLever = cylinderBetween(
+  new THREE.Vector3(-5.55, 3.55, -0.72),
+  new THREE.Vector3(-7.15, 5.35, -1.35),
+  0.055,
+  M.chrome
+);
+carriage.add(returnLever);
+const leverGrip = mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.85, 12), M.brass, -7.2, 5.48, -1.38);
+leverGrip.rotation.z = -0.35;
+carriage.add(leverGrip);
+
 // bell
 const bell = mesh(new THREE.SphereGeometry(0.48, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.brass, -3.9, 2.5, -2.75);
 carriage.add(bell);
@@ -434,6 +547,9 @@ const bulb = new THREE.Mesh(
 );
 bulb.position.set(4.3, 13.2, -1.3);
 lamp.add(bulb);
+// The shade crops into a hard black shape in the portrait hero; keep its warm
+// point light but leave the desk visually clean.
+lamp.visible = false;
 scene.add(lamp);
 
 /* ------------------------------------------------------------ lighting */
@@ -441,12 +557,12 @@ scene.add(new THREE.AmbientLight(0x4a3c2c, 0.62));
 const hemi = new THREE.HemisphereLight(0x36465c, 0x1b1209, 0.45);
 scene.add(hemi);
 
-const keyLight = new THREE.SpotLight(0xffd9a6, 1400, 80, 0.72, 0.62, 1.4);
+const keyLight = new THREE.SpotLight(0xffd9a6, 1180, 80, 0.72, 0.62, 1.4);
 keyLight.position.set(-9, 22, 13);
 keyLight.target.position.set(0, 5, 0);
 if (!coarse) {
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.mapSize.set(768, 768);
   keyLight.shadow.bias = -0.0005;
   keyLight.shadow.camera.near = 8;
   keyLight.shadow.camera.far = 60;
@@ -467,7 +583,7 @@ lampLight.position.set(4.3, 13.2, -1.3);
 scene.add(lampLight);
 
 /* ------------------------------------------------------------ dust */
-const dustCount = coarse ? 50 : 110;
+const dustCount = coarse ? 40 : 80;
 const dustGeo = new THREE.BufferGeometry();
 const dustPos = new Float32Array(dustCount * 3);
 for (let i = 0; i < dustCount; i++) {
@@ -486,7 +602,9 @@ function resize() {
   if (!wrap) return;
   const w = Math.max(1, wrap.clientWidth);
   const h = Math.max(1, wrap.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelCap));
   renderer.setSize(w, h, false);
+  renderer.shadowMap.needsUpdate = true;
   camera.aspect = w / h;
   const aspect = w / h;
   const scale = aspect < 0.75 ? 1.38 : aspect < 1.05 ? 1.2 : aspect < 1.55 ? 1.02 : 0.94;
@@ -496,8 +614,14 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 resize();
-if ('ResizeObserver' in window && wrap) new ResizeObserver(resize).observe(wrap);
-window.addEventListener('orientationchange', () => setTimeout(resize, 160));
+if ('ResizeObserver' in window && wrap) {
+  let resizeRaf = 0;
+  new ResizeObserver(() => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(resize);
+  }).observe(wrap);
+}
+window.addEventListener('orientationchange', () => setTimeout(resize, 180));
 
 /* ------------------------------------------------------------ interaction */
 let targetRotY = 0;
@@ -518,33 +642,100 @@ let active = true;
 let raf = 0;
 let lastFrame = 0;
 let elapsed = 0;
-let nextKey = 1.2;
+let nextKey = 2.2;
 let pressCounter = 0;
+let carriageOffset = 0;
+let maxFps = reduced ? 16 : (coarse ? 26 : 45);
+let perfFrames = 0;
+let perfStamp = performance.now();
+let lowPower = false;
+let shadowTick = 0;
 
 const paperBaseY = paperMesh.position.y;
 const carriageBaseX = carriage.position.x;
-let carriageOffset = 0;
+const spaceBaseY = space.position.y;
 
-function pickKey() {
-  const key = keyMeshes[Math.floor(Math.random() * keyMeshes.length)];
-  key.userData.press = 0;
-  pressCounter++;
-  platen.rotation.x += 0.06;
-  carriageOffset += 0.018;
-  if (pressCounter % 16 === 0) {
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+
+function strikeBar() {
+  const bar = typebars[Math.floor(Math.random() * typebars.length)];
+  if (bar) bar.hit = 0;
+}
+
+function bumpCarriage(amount) {
+  carriageOffset += amount;
+  if (carriageOffset > 1.35) {
     carriageOffset = 0;
-    bell.rotation.z = 0.16;
+    bell.rotation.z = 0.18;
   }
+}
+
+function pickKey(letter) {
+  const named = letter ? keyByLetter[String(letter).toUpperCase()] : null;
+  const key = named || keyData[Math.floor(Math.random() * keyData.length)];
+  if (!key) return;
+  key.press = 0;
+  strikeBar();
+  pressCounter += 1;
+  platen.rotation.x += 0.06;
+  bumpCarriage(0.018);
+}
+
+function typeKey(char) {
+  if (!active) return;
+  if (char === '\n' || char === '\r') {
+    carriageOffset = 0;
+    bell.rotation.z = 0.2;
+    return;
+  }
+  if (char === ' ' || char === '　') {
+    space.userData.press = 0;
+    strikeBar();
+    pressCounter += 1;
+    platen.rotation.x += 0.04;
+    bumpCarriage(0.026);
+    return;
+  }
+  const key = keyByLetter[String(char || '').toUpperCase()];
+  if (!key) {
+    pickKey();
+    return;
+  }
+  key.press = 0;
+  strikeBar();
+  pressCounter += 1;
+  platen.rotation.x += 0.05;
+  bumpCarriage(0.016);
 }
 
 function animate(now) {
   raf = requestAnimationFrame(animate);
   if (!active || document.hidden) return;
-  if (coarse && now - lastFrame < 1000 / 30) return;
+  if (now - lastFrame < 1000 / maxFps) return;
   lastFrame = now;
 
   const dt = Math.min(clock.getDelta(), 0.05);
   elapsed += dt;
+
+  // Graceful degradation if the device cannot keep up (wall-clock based).
+  perfFrames += 1;
+  const perfNow = performance.now();
+  if (perfNow - perfStamp >= 2000) {
+    const fps = (perfFrames * 1000) / (perfNow - perfStamp);
+    if (fps < (coarse ? 21 : 27) && !lowPower) {
+      lowPower = true;
+      pixelCap = coarse ? 1 : 1.05;
+      shadowsEnabled = false;
+      renderer.shadowMap.enabled = false;
+      keyLight.castShadow = false;
+      dust.visible = false;
+      maxFps = coarse ? 20 : 30;
+      resize();
+    }
+    perfFrames = 0;
+    perfStamp = perfNow;
+  }
 
   currentRotY += (targetRotY - currentRotY) * Math.min(1, dt * 2.4);
   currentTiltX += (targetTiltX - currentTiltX) * Math.min(1, dt * 2.4);
@@ -552,8 +743,10 @@ function animate(now) {
   machine.rotation.x = currentTiltX;
 
   camera.position.copy(camScale);
-  camera.position.y += Math.sin(elapsed * 0.32) * 0.16;
-  camera.position.x += Math.sin(elapsed * 0.21) * 0.08;
+  if (!reduced) {
+    camera.position.y += Math.sin(elapsed * 0.32) * 0.14;
+    camera.position.x += Math.sin(elapsed * 0.21) * 0.07;
+  }
   camera.lookAt(camTarget);
 
   if (!reduced) {
@@ -564,27 +757,63 @@ function animate(now) {
     nextKey -= dt;
     if (nextKey <= 0) {
       pickKey();
-      nextKey = 0.9 + Math.random() * 1.7;
+      nextKey = 1.4 + Math.random() * 2.4;
     }
   }
 
-  // key press easing
-  for (const key of keyMeshes) {
-    if (key.userData.press >= 0) {
-      key.userData.press += dt;
-      const t = Math.min(key.userData.press / 0.16, 1);
-      key.position.y = key.userData.baseY - Math.sin(t * Math.PI) * 0.09;
-      if (t >= 1) key.userData.press = -1;
-    } else {
-      key.position.y += (key.userData.baseY - key.position.y) * 0.4;
+  // Key press easing (instanced caps / rings / stems, plus labels).
+  let keyDirty = false;
+  for (const key of keyData) {
+    if (key.press >= 0) {
+      key.press += dt;
+      const t = Math.min(key.press / 0.16, 1);
+      setKeyMatrices(key, Math.sin(t * Math.PI) * 0.12);
+      keyDirty = true;
+      if (t >= 1) {
+        key.press = -1;
+        setKeyMatrices(key, 0);
+      }
+    }
+  }
+  if (keyDirty) {
+    capMesh.instanceMatrix.needsUpdate = true;
+    ringMesh.instanceMatrix.needsUpdate = true;
+    stemMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // Space bar.
+  if (space.userData.press >= 0) {
+    space.userData.press += dt;
+    const t = Math.min(space.userData.press / 0.16, 1);
+    space.position.y = spaceBaseY - Math.sin(t * Math.PI) * 0.09;
+    if (t >= 1) space.userData.press = -1;
+  } else {
+    space.position.y += (spaceBaseY - space.position.y) * 0.3;
+  }
+
+  // Typebar lift.
+  for (const bar of typebars) {
+    if (bar.hit >= 0) {
+      bar.hit += dt;
+      const t = Math.min(bar.hit / 0.18, 1);
+      bar.group.rotation.x = -0.55 * Math.sin(t * Math.PI);
+      if (t >= 1) {
+        bar.hit = -1;
+        bar.group.rotation.x = 0;
+      }
     }
   }
 
-  // paper feeds down slowly, carriage drifts, bell recovers
+  // Paper feed, carriage drift, bell recovery.
   paperMesh.position.y += (paperBaseY - 0.06 - paperMesh.position.y) * 0.002;
   if (Math.abs(paperMesh.position.y - (paperBaseY - 0.06)) < 0.005) paperMesh.position.y = paperBaseY;
   carriage.position.x += ((carriageBaseX - carriageOffset) - carriage.position.x) * Math.min(1, dt * 3);
   bell.rotation.z += (0 - bell.rotation.z) * Math.min(1, dt * 5);
+
+  if (shadowsEnabled) {
+    shadowTick += 1;
+    if (shadowTick === 1 || shadowTick % 4 === 0) renderer.shadowMap.needsUpdate = true;
+  }
 
   renderer.render(scene, camera);
 }
@@ -593,6 +822,8 @@ function start() {
   if (raf) return;
   clock.getDelta();
   lastFrame = performance.now();
+  perfFrames = 0;
+  perfStamp = performance.now();
   raf = requestAnimationFrame(animate);
 }
 
@@ -606,6 +837,7 @@ if ('IntersectionObserver' in window && wrap) {
     entries.forEach((entry) => {
       active = entry.isIntersecting;
       if (active) start();
+      else stop();
     });
   }, { threshold: 0.02 }).observe(wrap);
 } else {
@@ -617,4 +849,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 start();
-window.__typewriterScene = { renderer, scene, camera };
+window.__typewriterScene = {
+  renderer,
+  scene,
+  camera,
+  typeKey,
+  pressRandom: () => pickKey(),
+};

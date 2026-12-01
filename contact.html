@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23c49a62' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23a3402f'/%3E%3C/svg%3E" />
 
 <link rel="stylesheet" href="load_source/fonts/google-fonts.css">
-<link rel="stylesheet" href="css/typewriter.css?v=20261201i">
+<link rel="stylesheet" href="css/typewriter.css?v=20261201j">
 <script type="importmap">
 {
   "imports": {
@@ -88,26 +88,10 @@
     <div class="tw-canvas-wrap" id="tw-stage">
       <canvas id="tw-view" aria-label="一台 3D 复古打字机" role="img"></canvas>
       <div class="tw-fallback" aria-hidden="true">
-        <svg viewBox="0 0 560 400" fill="none" stroke="#c49a62" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M40 350h480" stroke="rgba(196,154,98,.35)"/>
-          <path d="M120 330l8-58h304l8 58z" fill="rgba(22,35,32,.45)"/>
-          <path d="M128 272l18-46h268l18 46" fill="rgba(22,35,32,.35)"/>
-          <path d="M176 226h208v-16H176z" fill="rgba(22,35,32,.5)"/>
-          <circle cx="280" cy="170" r="46" stroke="rgba(196,154,98,.85)"/>
-          <circle cx="280" cy="170" r="22" stroke="rgba(196,154,98,.45)"/>
-          <path d="M226 148h108v44H226z" fill="rgba(241,230,208,.16)" stroke="rgba(239,227,202,.65)"/>
-          <path d="M238 160h84M238 172h64M238 184h74" stroke="rgba(239,227,202,.4)"/>
-          <path d="M142 272h276" stroke="rgba(196,154,98,.6)"/>
-          <path d="M160 292h240M176 312h208M194 332h172" stroke="rgba(196,154,98,.35)"/>
-          <circle cx="184" cy="292" r="9" fill="rgba(239,227,202,.14)"/>
-          <circle cx="224" cy="292" r="9" fill="rgba(239,227,202,.14)"/>
-          <circle cx="264" cy="292" r="9" fill="rgba(239,227,202,.14)"/>
-          <circle cx="304" cy="292" r="9" fill="rgba(239,227,202,.14)"/>
-          <circle cx="344" cy="292" r="9" fill="rgba(239,227,202,.14)"/>
-          <circle cx="384" cy="292" r="9" fill="rgba(239,227,202,.14)"/>
-          <path d="M100 330h360" stroke="rgba(196,154,98,.55)"/>
-          <path d="M280 118v-22M280 96l-6 8M280 96l6 8" stroke="rgba(163,64,47,.8)"/>
-        </svg>
+        <picture>
+          <source srcset="load_source/typewriter/typewriter-poster.webp" type="image/webp">
+          <img src="load_source/typewriter/typewriter-poster.jpg" alt="" loading="eager" decoding="async">
+        </picture>
       </div>
     </div>
 
@@ -384,6 +368,35 @@
             <label for="f-subject">一句话摘要 / SUBJECT</label>
             <input id="f-subject" name="subject" type="text" placeholder="这封信是关于什么的">
           </div>
+
+          <div class="tw-live" data-live-type aria-hidden="true">
+            <div class="tw-live-head">
+              <span><i></i> LIVE TYPE · DESK No. 01</span>
+              <span data-live-count>000 CHARS</span>
+            </div>
+            <div class="tw-live-machine">
+              <div class="tw-live-paper">
+                <div class="tw-live-line"><span data-live-text>DEAR MAXWELL'S DEMON,</span></div>
+                <div class="tw-live-meta">TYPED, NOT PRINTED · 2026</div>
+                <div class="tw-live-roller"></div>
+              </div>
+              <div class="tw-live-bars"><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="tw-live-keys">
+                <span class="tw-live-key" data-live-key="Q">Q</span>
+                <span class="tw-live-key" data-live-key="W">W</span>
+                <span class="tw-live-key" data-live-key="E">E</span>
+                <span class="tw-live-key" data-live-key="R">R</span>
+                <span class="tw-live-key" data-live-key="T">T</span>
+                <span class="tw-live-key" data-live-key="Y">Y</span>
+                <span class="tw-live-key" data-live-key="U">U</span>
+                <span class="tw-live-key" data-live-key="I">I</span>
+                <span class="tw-live-key" data-live-key="O">O</span>
+                <span class="tw-live-key" data-live-key="P">P</span>
+              </div>
+              <div class="tw-live-carriage"><i data-live-carriage></i></div>
+            </div>
+          </div>
+
           <div class="tw-field is-full">
             <label for="f-message">信件正文 / MESSAGE</label>
             <textarea id="f-message" name="message" placeholder="上下文、复现步骤、你的想法……" required></textarea>
@@ -547,6 +560,107 @@
       });
     }
 
+    // Live typewriter inside the compose card.
+    var live = document.querySelector('[data-live-type]');
+    if (live && form) {
+      var liveText = live.querySelector('[data-live-text]');
+      var liveCount = live.querySelector('[data-live-count]');
+      var livePaper = live.querySelector('.tw-live-paper');
+      var liveCarriage = live.querySelector('[data-live-carriage]');
+      var liveKeys = Array.prototype.slice.call(live.querySelectorAll('[data-live-key]'));
+      var liveBars = Array.prototype.slice.call(live.querySelectorAll('.tw-live-bars i'));
+      var messageField = document.getElementById('f-message');
+      var liveQueued = false;
+      var typeGlowTimer = 0;
+
+      function updateLive() {
+        liveQueued = false;
+        var value = messageField ? messageField.value.replace(/\r/g, '') : '';
+        var shown = value.replace(/\s+$/, '');
+        if (!shown) {
+          shown = "DEAR MAXWELL'S DEMON,\nA LETTER FROM THE DESK.";
+        } else {
+          shown = shown.slice(-80);
+        }
+        if (liveText) liveText.textContent = shown;
+        if (liveCount) liveCount.textContent = String(value.length).padStart(3, '0') + ' CHARS';
+        if (liveCarriage && messageField) {
+          var line = value.split('\n').pop() || '';
+          var pct = 8 + (Math.min(line.length, 46) / 46) * 84;
+          liveCarriage.style.left = pct.toFixed(1) + '%';
+        }
+      }
+
+      function queueLive() {
+        if (!liveQueued) {
+          liveQueued = true;
+          requestAnimationFrame(updateLive);
+        }
+      }
+
+      function pulseKey(char) {
+        var upper = String(char || '').toUpperCase();
+        var key = null;
+        for (var i = 0; i < liveKeys.length; i++) {
+          if (liveKeys[i].getAttribute('data-live-key') === upper) { key = liveKeys[i]; break; }
+        }
+        if (!key) key = liveKeys[Math.floor(Math.random() * liveKeys.length)];
+        if (key) {
+          key.classList.remove('is-hit');
+          void key.offsetWidth;
+          key.classList.add('is-hit');
+          setTimeout(function () { key.classList.remove('is-hit'); }, 130);
+        }
+        var bar = liveBars[Math.floor(Math.random() * liveBars.length)];
+        if (bar) {
+          bar.classList.remove('is-strike');
+          void bar.offsetWidth;
+          bar.classList.add('is-strike');
+          setTimeout(function () { bar.classList.remove('is-strike'); }, 170);
+        }
+        if (window.__typewriterScene && window.__typewriterScene.typeKey) {
+          window.__typewriterScene.typeKey(char);
+        }
+      }
+
+      function glowTyping() {
+        live.classList.add('is-typing');
+        clearTimeout(typeGlowTimer);
+        typeGlowTimer = setTimeout(function () { live.classList.remove('is-typing'); }, 700);
+      }
+
+      form.addEventListener('input', function (e) {
+        var field = e.target;
+        if (!field || (field.tagName !== 'INPUT' && field.tagName !== 'TEXTAREA')) return;
+        var value = field.value || '';
+        var pos = typeof field.selectionStart === 'number' ? field.selectionStart : value.length;
+        var char = value.charAt(pos - 1);
+        glowTyping();
+        pulseKey(char);
+        queueLive();
+      });
+
+      form.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          glowTyping();
+          if (livePaper) {
+            livePaper.classList.remove('is-feed');
+            void livePaper.offsetWidth;
+            livePaper.classList.add('is-feed');
+            setTimeout(function () { livePaper.classList.remove('is-feed'); }, 460);
+          }
+          if (window.__typewriterScene && window.__typewriterScene.typeKey) {
+            window.__typewriterScene.typeKey('\n');
+          }
+        } else if (e.key === 'Backspace') {
+          glowTyping();
+          pulseKey('\b');
+        }
+      });
+
+      updateLive();
+    }
+
     // reveals
     var items = document.querySelectorAll('.tw-reveal');
     if ('IntersectionObserver' in window) {
@@ -570,7 +684,16 @@
     var probe = document.createElement('canvas');
     var gl = probe.getContext('webgl2') || probe.getContext('webgl');
     if (!gl) throw new Error('WebGL unavailable');
-    await import('./load_source/typewriter/scene.js');
+    var forceGl = new URLSearchParams(location.search).has('forcegl');
+    var debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+    var gpu = debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : '';
+    var software = /swiftshader|llvmpipe|softpipe|software/i.test(gpu);
+    var loseProbe = gl.getExtension('WEBGL_lose_context');
+    if (loseProbe) loseProbe.loseContext();
+    if (!forceGl && software) {
+      throw new Error('Software WebGL renderer: ' + gpu);
+    }
+    await import('./load_source/typewriter/scene.js?v=20261201j');
     document.body.classList.add('tw-webgl');
   } catch (err) {
     console.warn('[TYPEWRITER] falling back:', err);
