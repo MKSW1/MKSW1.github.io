@@ -193,7 +193,7 @@ body.gl-error .g-fallback-note { opacity: 1; }
   justify-content: space-between;
   gap: 18px;
   padding: calc(16px + var(--safe-top)) var(--edge) 14px;
-  background: linear-gradient(180deg, rgba(1, 3, 8, 0.9) 0%, rgba(1, 3, 8, 0.55) 62%, transparent 100%);
+  background: linear-gradient(180deg, rgba(10, 13, 19, 0.62) 0%, rgba(10, 13, 19, 0.34) 62%, transparent 100%);
 }
 .g-brand { display: inline-flex; align-items: center; gap: 11px; min-width: 0; }
 .g-brand-mark {
@@ -330,7 +330,7 @@ body.menu-open .g-menu-btn span:nth-child(3) { transform: translateY(-6px) rotat
   inset: 0;
   z-index: 55;
   padding: calc(96px + var(--safe-top)) 24px calc(28px + var(--safe-bottom));
-  background: rgba(2, 4, 10, 0.96);
+  background: rgba(10, 13, 19, 0.55);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   display: flex;
@@ -398,12 +398,16 @@ body.menu-open .g-mobile-panel { opacity: 1; visibility: visible; transform: non
   gap: 10px;
   margin-bottom: 22px;
   padding: 7px 12px;
-  border: 1px solid var(--line);
-  background: rgba(4, 10, 20, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: rgba(255, 255, 255, 0.07);
+  background-image: var(--lg-sheen-bg);
+  -webkit-backdrop-filter: blur(var(--lg-blur-xs)) saturate(1.4);
+  backdrop-filter: blur(var(--lg-blur-xs)) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
   font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 0.22em;
-  color: rgba(234, 250, 255, 0.75);
+  color: rgba(234, 250, 255, 0.78);
   text-transform: uppercase;
 }
 .g-eyebrow .dot {
@@ -557,7 +561,7 @@ body.menu-open .g-mobile-panel { opacity: 1; visibility: visible; transform: non
   width: 252px;
   padding: 12px;
   border: 1px solid var(--cyan-dim);
-  background: linear-gradient(160deg, rgba(8, 18, 32, 0.84), rgba(4, 8, 16, 0.72));
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03) 52%, rgba(255, 255, 255, 0.07));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   transition: opacity 0.35s ease;
@@ -957,15 +961,29 @@ body.hud-off .g-corners { opacity: 0; pointer-events: none; }
   text-transform: uppercase;
 }
 .g-feature-copy p { margin: 18px 0 0; font-size: 13.5px; line-height: 1.85; color: rgba(234, 250, 255, 0.62); }
-.g-feature-list { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 1px; background: rgba(127, 220, 255, 0.13); border: 1px solid rgba(127, 220, 255, 0.13); }
+.g-feature-list {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 14px;
+  overflow: hidden;
+  -webkit-backdrop-filter: blur(var(--lg-blur-sm)) saturate(1.5);
+  backdrop-filter: blur(var(--lg-blur-sm)) saturate(1.5);
+}
 .g-feature-list li {
   display: flex;
   gap: 12px;
   padding: 11px 13px;
-  background: rgba(3, 8, 16, 0.8);
+  background-color: rgba(255, 255, 255, 0.035);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.012) 46%, rgba(255, 255, 255, 0.05));
   font-size: 12px;
   line-height: 1.65;
-  color: rgba(234, 250, 255, 0.68);
+  color: rgba(234, 250, 255, 0.78);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.42);
 }
 .g-feature-list li::before {
   content: "▸";
@@ -1000,11 +1018,15 @@ body.hud-off .g-corners { opacity: 0; pointer-events: none; }
   position: relative;
   width: min(188px, 46%);
   aspect-ratio: 9 / 18.5;
-  border: 1px solid rgba(234, 250, 255, 0.28);
+  border: 1px solid rgba(234, 250, 255, 0.34);
   border-radius: 26px;
   padding: 8px;
-  background: linear-gradient(160deg, #1b1b20, #07070a 58%, #15151a);
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.1)),
+    rgba(var(--lg-tint), 0.4);
+  -webkit-backdrop-filter: blur(var(--lg-blur-md)) saturate(1.5);
+  backdrop-filter: blur(var(--lg-blur-md)) saturate(1.5);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   z-index: 2;
 }
 .g-phone-screen {
@@ -1059,10 +1081,15 @@ body.hud-off .g-corners { opacity: 0; pointer-events: none; }
   flex: 1 1 auto;
   min-width: 0;
   max-width: 340px;
-  border: 1px solid rgba(127, 220, 255, 0.24);
-  border-radius: 8px;
-  background: rgba(5, 9, 17, 0.9);
-  box-shadow: 0 26px 55px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.055);
+  background-image:
+    radial-gradient(90% 60% at 0% 0%, rgba(255, 255, 255, 0.1), transparent 52%),
+    var(--lg-sheen-bg);
+  -webkit-backdrop-filter: blur(var(--lg-blur-md)) saturate(1.5);
+  backdrop-filter: blur(var(--lg-blur-md)) saturate(1.5);
+  box-shadow: var(--lg-bevel-soft), var(--lg-shadow-float);
   overflow: hidden;
   z-index: 1;
 }
@@ -1079,11 +1106,11 @@ body.hud-off .g-corners { opacity: 0; pointer-events: none; }
 .g-window-body { padding: 14px; }
 .g-window-hero {
   height: 96px;
-  border: 1px solid rgba(255, 180, 84, 0.2);
+  border: 1px solid rgba(255, 180, 84, 0.24);
   background:
     radial-gradient(45% 70% at 68% 48%, rgba(255, 180, 84, 0.55), transparent 62%),
-    radial-gradient(28% 45% at 68% 48%, #000 0%, #000 44%, transparent 47%),
-    linear-gradient(140deg, #10131c, #05060a);
+    radial-gradient(28% 45% at 68% 48%, rgba(2, 3, 6, 0.82) 0%, rgba(2, 3, 6, 0.82) 44%, transparent 47%),
+    linear-gradient(140deg, rgba(16, 19, 28, 0.55), rgba(5, 6, 10, 0.38));
   position: relative;
 }
 .g-window-hero::after {
@@ -1104,9 +1131,15 @@ body.hud-off .g-corners { opacity: 0; pointer-events: none; }
 
 /* OpenCraft chat mock */
 .g-chat {
-  border: 1px solid rgba(127, 220, 255, 0.22);
-  background: rgba(4, 8, 15, 0.9);
-  box-shadow: 0 26px 55px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.05);
+  background-image:
+    radial-gradient(90% 60% at 0% 0%, rgba(255, 255, 255, 0.09), transparent 52%),
+    var(--lg-sheen-bg);
+  -webkit-backdrop-filter: blur(var(--lg-blur-md)) saturate(1.5);
+  backdrop-filter: blur(var(--lg-blur-md)) saturate(1.5);
+  box-shadow: var(--lg-bevel-soft), var(--lg-shadow-float);
   overflow: hidden;
 }
 .g-chat-head {
@@ -1150,8 +1183,22 @@ body.hud-off .g-corners { opacity: 0; pointer-events: none; }
 .g-msg .cite { margin-top: 7px; font-family: var(--mono); font-size: 7px; color: var(--cyan-dim); }
 
 /* specs */
-.g-specs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: rgba(127, 220, 255, 0.16); border: 1px solid rgba(127, 220, 255, 0.16); }
-.g-spec { padding: 20px 16px; background: rgba(3, 8, 16, 0.86); }
+.g-specs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 16px;
+  overflow: hidden;
+  -webkit-backdrop-filter: blur(var(--lg-blur-sm)) saturate(1.5);
+  backdrop-filter: blur(var(--lg-blur-sm)) saturate(1.5);
+}
+.g-spec {
+  padding: 20px 16px;
+  background-color: rgba(255, 255, 255, 0.035);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.012) 52%, rgba(255, 255, 255, 0.055));
+}
 .g-spec b {
   display: block;
   font-family: var(--serif);
@@ -1160,16 +1207,22 @@ body.hud-off .g-corners { opacity: 0; pointer-events: none; }
   font-size: clamp(1.7rem, 3.2vw, 2.5rem);
   line-height: 1;
   color: #fff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
 }
 .g-spec b small { font-family: var(--mono); font-style: normal; font-size: 9px; color: var(--amber); letter-spacing: 0.1em; margin-left: 2px; }
 .g-spec span { display: block; margin-top: 8px; font-family: var(--mono); font-size: 7.5px; letter-spacing: 0.16em; color: var(--cyan-dim); text-transform: uppercase; }
 .g-terminal {
-  border: 1px solid rgba(127, 220, 255, 0.2);
-  background: #010308;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: rgba(var(--lg-tint-deep), 0.5);
+  background-image: var(--lg-sheen-bg);
+  -webkit-backdrop-filter: blur(var(--lg-blur-md)) saturate(1.5);
+  backdrop-filter: blur(var(--lg-blur-md)) saturate(1.5);
+  box-shadow: var(--lg-bevel-soft), var(--lg-shadow-near);
   font-family: var(--mono);
   font-size: 9px;
   line-height: 1.9;
-  color: rgba(234, 250, 255, 0.6);
+  color: rgba(234, 250, 255, 0.68);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
   overflow: hidden;
 }
 .g-terminal-bar { padding: 8px 12px; border-bottom: 1px solid rgba(127, 220, 255, 0.12); color: var(--cyan-dim); font-size: 7.5px; letter-spacing: 0.18em; display: flex; justify-content: space-between; }
@@ -1184,9 +1237,17 @@ body.hud-off .g-corners { opacity: 0; pointer-events: none; }
   position: relative;
   min-width: 0;
   padding: 18px 16px;
-  border: 1px solid rgba(127, 220, 255, 0.2);
-  background: linear-gradient(160deg, rgba(127, 220, 255, 0.06), rgba(4, 9, 18, 0.84));
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.045);
+  background-image:
+    radial-gradient(90% 60% at 0% 0%, rgba(255, 255, 255, 0.1), transparent 52%),
+    var(--lg-sheen-bg);
+  -webkit-backdrop-filter: blur(var(--lg-blur-sm)) saturate(1.4);
+  backdrop-filter: blur(var(--lg-blur-sm)) saturate(1.4);
+  box-shadow: var(--lg-bevel-soft), var(--lg-shadow-near);
 }
+.g-arch-node h4 { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45); }
 .g-arch-node:not(:last-child)::after {
   content: "→";
   position: absolute;
@@ -1208,11 +1269,8 @@ body.hud-off .g-corners { opacity: 0; pointer-events: none; }
   display: flex;
   flex-direction: column;
   padding: 18px;
-  border: 1px solid rgba(127, 220, 255, 0.18);
-  background: rgba(4, 9, 18, 0.76);
   transition: border-color 0.2s ease, background 0.2s ease;
 }
-.g-download:hover { border-color: rgba(255, 180, 84, 0.42); background: rgba(255, 180, 84, 0.035); }
 .g-download-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .g-download-top span { font-family: var(--mono); font-size: 7.5px; letter-spacing: 0.16em; color: var(--cyan-dim); }
 .g-download h4 { margin: 14px 0 0; font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.04em; color: #fff; word-break: break-word; }
@@ -1225,11 +1283,17 @@ body.hud-off .g-corners { opacity: 0; pointer-events: none; }
   display: flex;
   gap: 12px;
   padding: 14px 16px;
+  border: 1px solid rgba(255, 180, 84, 0.18);
   border-left: 1px solid var(--amber);
-  background: rgba(255, 180, 84, 0.045);
+  border-radius: 12px;
+  background-color: rgba(255, 180, 84, 0.06);
+  background-image: var(--lg-sheen-bg);
+  -webkit-backdrop-filter: blur(var(--lg-blur-xs)) saturate(1.3);
+  backdrop-filter: blur(var(--lg-blur-xs)) saturate(1.3);
+  box-shadow: var(--lg-bevel-soft);
   font-size: 12px;
   line-height: 1.75;
-  color: rgba(255, 236, 208, 0.7);
+  color: rgba(255, 236, 208, 0.74);
 }
 .g-note b { font-family: var(--mono); font-size: 8px; letter-spacing: 0.18em; color: var(--amber); flex: 0 0 auto; padding-top: 3px; }
 

@@ -176,8 +176,10 @@
   padding: 8px;
   border: 0;
   border-radius: 20px;
-  background-color: rgba(var(--lg-tint-deep), 0.72);
+  background-color: rgba(var(--lg-tint-deep), 0.5);
   background-image: var(--lg-sheen-bg);
+  -webkit-backdrop-filter: blur(var(--lg-blur-lg)) saturate(1.5);
+  backdrop-filter: blur(var(--lg-blur-lg)) saturate(1.5);
   box-shadow: var(--lg-bevel), var(--lg-shadow-float);
 }
 
@@ -200,10 +202,12 @@
 .site-mobile-panel,
 .tw-menu-panel {
   border-left: 0;
-  background-color: rgba(var(--lg-tint-deep), 0.82);
+  background-color: rgba(var(--lg-tint-deep), 0.58);
   background-image:
     radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.12), transparent 55%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 30%);
+  -webkit-backdrop-filter: blur(var(--lg-blur-xl)) saturate(1.5);
+  backdrop-filter: blur(var(--lg-blur-xl)) saturate(1.5);
   box-shadow: -30px 0 80px -40px rgba(0, 0, 0, 0.95);
 }
 
@@ -237,9 +241,11 @@
   box-shadow: var(--lg-bevel), var(--lg-shadow-float);
 }
 
-/* lens variants trade their own blur for the refractive one */
+/* lens variants trade their own blur for the refractive one; the sheen
+   pseudo is suppressed there because the lens occupies ::before */
 .g-section-inner[data-lg-lens] {
-  background-color: rgba(var(--lg-tint), 0.3);
+  background-color: rgba(255, 255, 255, 0.025);
+  --lg-lens-blur: var(--lg-blur-lg);
 }
 
 /* rims + sheen: nav, panels and footer share one recipe */
@@ -263,7 +269,7 @@
   z-index: 3;
 }
 
-.g-section-inner::before,
+.g-section-inner:not([data-lg-lens])::before,
 .g-footer-inner::before,
 .tw-footer .tw-wrap::before {
   content: "";
@@ -612,8 +618,10 @@
 
 .code-block {
   border-radius: var(--lg-r-well);
-  background-color: rgba(2, 5, 9, 0.6);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.1));
+  background-color: rgba(var(--lg-tint-deep), 0.42);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.1));
+  -webkit-backdrop-filter: blur(var(--lg-blur-sm)) saturate(1.3);
+  backdrop-filter: blur(var(--lg-blur-sm)) saturate(1.3);
   border-left: 2px solid rgba(127, 220, 255, 0.5);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
