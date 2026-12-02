@@ -1041,7 +1041,8 @@ body.hud-off .g-corners { opacity: 0; pointer-events: none; }
   width: 100%;
   height: auto;
   border-radius: 25px;
-  background: #05060a;
+  background:
+    radial-gradient(58% 38% at 50% 42%, rgba(245, 179, 82, 0.32), rgba(30, 21, 15, 0.92) 58%, #05060a 100%);
 }
 .g-app-caption {
   position: relative;
