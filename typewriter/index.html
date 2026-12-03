@@ -29,5 +29,186 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      /*
+       * 全角字（中文、日文、韩文、全角标点、emoji）宽度修正。
+       *
+       * 纸面是 72 列的等宽网格，每格 15.67px，而 30px 的汉字本身就有 30px 宽，
+       * 原来的排版让一个字只占一格，于是第二个字会压在前一个字上 —— 中文输入
+       * 看起来就是一团糊。这里不改动 1.6MB 的构建产物，而是在运行时给
+       * manuscript 打补丁：全角字落格后额外推进一格光标（并在该格放一枚
+       * 空字符占位标记），让一个字真正占两格；回退时吃掉整枚全角字，
+       * 撤销后清理掉孤立的占位格，导出的文本里不留任何填充字符。
+       */
+      (function () {
+        var ZW = '\u200B';
+        var WIDE = /[\u1100-\u115F\u2E80-\u303E\u3040-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA000-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE10-\uFE19\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/;
+
+        function isWide(ch) {
+          if (!ch || ch === ZW) return false;
+          if (ch.codePointAt(0) > 0xFFFF) return true;
+          return WIDE.test(ch);
+        }
+
+        function patch(app) {
+          var m = app && app.manuscript;
+          if (!m) return false;
+          var proto = Object.getPrototypeOf(m);
+          if (!proto || proto.__cjkPatched) return true;
+
+          var typeChar = proto.typeChar;
+          var backspace = proto.backspace;
+          if (typeof typeChar !== 'function' || typeof backspace !== 'function') return false;
+
+          proto.__cjkPatched = true;
+
+          var MU = 72;
+
+          // 在全角字后面悄悄占掉一格：插入一枚空字符占位标记 + 光标前进一格，
+          // 不走 typeChar，免得白画一次字、多算一次墨色和多一次字锤动画。
+          function padCell(ms, ts) {
+            var cur = ms.cursor;
+            if (!cur || cur.col >= MU) return;
+            var row = ms.pages[cur.page] && ms.pages[cur.page][cur.line];
+            if (!row) return;
+
+            var occupied = typeof ms.glyphAt === 'function' ? ms.glyphAt(cur.page, cur.line, cur.col) : null;
+            if (!occupied) {
+              var spacer = {
+                char: '',
+                code: 'SPACER',
+                page: cur.page,
+                line: cur.line,
+                col: cur.col,
+                timestamp: ts || 0,
+                inkOpacity: 0,
+                xJitter: 0,
+                yJitter: 0,
+                overstrikeCount: 0,
+                history: [],
+                spacer: true
+              };
+              var at = 0;
+              while (at < row.length && row[at].col < cur.col) at++;
+              row.splice(at, 0, spacer);
+            }
+
+            if (typeof ms.advanceCursor === 'function') {
+              ms.advanceCursor(1, ts);
+            } else {
+              cur.col = Math.min(MU, cur.col + 1);
+              if (ms.bus && ms.bus.emit) ms.bus.emit('changed', { page: cur.page });
+            }
+          }
+
+          proto.typeChar = function (ch, code, ts, via) {
+            var res = typeChar.call(this, ch, code, ts, via);
+            if (res && res.accepted && isWide(ch)) padCell(this, ts);
+            return res;
+          };
+
+          proto.backspace = function (ts) {
+            var res = backspace.call(this, ts);
+            if (res && res.accepted) {
+              var c = this.cursor;
+              var g = typeof this.glyphAt === 'function' ? this.glyphAt(c.page, c.line, c.col) : null;
+              if (g && (g.spacer || g.char === ZW)) {
+                res = backspace.call(this, ts);
+              }
+            }
+            return res;
+          };
+
+          if (typeof proto.lineText === 'function') {
+            var lineText = proto.lineText;
+            proto.lineText = function (page, line) {
+              return lineText.call(this, page, line).split(ZW).join('');
+            };
+          }
+
+          if (typeof proto.getText === 'function') {
+            var getText = proto.getText;
+            proto.getText = function () {
+              return getText.call(this).split(ZW).join('');
+            };
+          }
+
+          // 撤销/重做后，全角字可能被整枚移走，留下没有主人的占位格 —— 清掉它们。
+          function cleanOrphans(ms) {
+            for (var p = 0; p < ms.pages.length; p++) {
+              var rows = ms.pages[p] || [];
+              for (var r = 0; r < rows.length; r++) {
+                var row = rows[r];
+                if (!row) continue;
+                for (var i = row.length - 1; i >= 0; i--) {
+                  var g = row[i];
+                  if (!g || !(g.spacer || g.char === ZW)) continue;
+                  var prev = null;
+                  for (var j = i - 1; j >= 0; j--) {
+                    if (row[j].col === g.col - 1) { prev = row[j]; break; }
+                    if (row[j].col < g.col - 1) break;
+                  }
+                  if (!prev || !isWide(prev.char)) row.splice(i, 1);
+                }
+              }
+            }
+          }
+
+          ['undo', 'redo'].forEach(function (name) {
+            if (typeof proto[name] !== 'function') return;
+            var fn = proto[name];
+            proto[name] = function () {
+              var out = fn.apply(this, arguments);
+              cleanOrphans(this);
+              return out;
+            };
+          });
+
+          var countDesc = Object.getOwnPropertyDescriptor(proto, 'charCount');
+          if (countDesc && typeof countDesc.get === 'function') {
+            Object.defineProperty(proto, 'charCount', {
+              configurable: true,
+              get: function () {
+                var total = countDesc.get.call(this);
+                var spacers = 0;
+                for (var p = 0; p < this.pages.length; p++) {
+                  var rows = this.pages[p] || [];
+                  for (var r = 0; r < rows.length; r++) {
+                    var row = rows[r] || [];
+                    for (var i = 0; i < row.length; i++) {
+                      if (row[i] && (row[i].spacer || row[i].char === ZW)) spacers++;
+                    }
+                  }
+                }
+                return Math.max(0, total - spacers);
+              }
+            });
+          }
+
+          var paper = app.paper;
+          if (paper) {
+            var paperProto = Object.getPrototypeOf(paper);
+            if (paperProto && typeof paperProto.drawGlyph === 'function' && !paperProto.__cjkPatched) {
+              var drawGlyph = paperProto.drawGlyph;
+              paperProto.__cjkPatched = true;
+              paperProto.drawGlyph = function (glyph) {
+                if (!glyph || glyph.spacer || glyph.char === ZW) return;
+                return drawGlyph.call(this, glyph);
+              };
+              if (typeof paper.repaint === 'function') paper.repaint();
+            }
+          }
+
+          return true;
+        }
+
+        var tries = 0;
+        (function boot() {
+          if (patch(window.__impact)) return;
+          if (++tries > 600) return;
+          requestAnimationFrame(boot);
+        })();
+      })();
+    </script>
   </body>
 </html>
