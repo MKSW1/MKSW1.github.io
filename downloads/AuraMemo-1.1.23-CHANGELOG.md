@@ -1,6 +1,6 @@
-# AuraMemo 更新日志（1.0.0 → 1.1.22）
+# AuraMemo 更新日志（1.0.0 → 1.1.23）
 
-> 整理范围：2026-11-25 首次正式发布，到 2026-12-02 的 1.1.22。
+> 整理范围：2026-11-25 首次正式发布，到 2026-12-03 的 1.1.23。
 >
 > 说明：
 > - 1.0.0 不是一次构建，而是正式发布前的总装阶段，期间经过多轮迭代；1.0.0 最终以 versionCode 10 交付，下一版 1.0.1 已是 15。本文件按要求把这一段的所有工作都归入 **1.0.0**。
@@ -8,6 +8,19 @@
 > - `1.0.4` 未发布；`1.0.5` 直接接续 `1.0.3`。
 > - `1.1.16`、`1.1.17` 只产出桌面安装包，没有留下逐条变更记录，本日志不为这两版补写内容；从 1.1.18 起恢复逐版本记录。
 > - 项目目录未保留 Git 元数据，无法直接读取 commit；本日志依据 1.0.0–1.1.15 的 APK 资源差异、构建记录、`BuildApp/README.md` 与各轮任务记录还原，早期条目的版本归属以可证实的功能变更为准。
+
+## 2026-12-03 · 1.1.23 首页推荐点歌不再“打开播放器但不播放”
+
+- 现象：发现页「猜你喜欢 · 今日为你」里有些卡片（用户举例 `HEAVEN` / Ailee）点击后会进入播放器页，但播放器不开始播放，进度停在 0；底部迷你播放器可能仍是上一首。歌单/收藏已有修复不回归。
+- 根因一：首页 `playAndOpen(id)` 只把 `id` 传给 `A.player.playTrack`。卡片的完整 `track` 对象可能只存在于 `A.recs` / `A.cloudRec` / DOM 中，没有注册进 `A.tracks`、`ext` 或 `A.qq` 会话缓存；`findTrack` 找不到对象时 `playTrack` 直接 `return`，120ms 后仍然导航，于是只有播放器窗口、没有声音。
+- 根因二：首页候选取自最近播放和歌单快照；重启后这些快照可能只留在 `A.store.recentTracks()` / `A.store.playlists()` 里，而 `findTrack` 只补过 `localQueue`、`lastTrack`、`favoriteTracks`，没有查最近播放和歌单，导致同一类“卡片在、对象不在”的静默失败。
+- 修复一：`pages/discover.html` 的 `trackCard` 把渲染用的完整 track 记入 `cardTracks`，`playAndOpen` 优先用 `A.player.playExternal(track, { queue: 'all' })`；主推卡和情绪卡也直接传对象，不再只传 id。
+- 修复二：`A.player.findTrack` 增加 `A.store.recentTracks()` 与 `A.store.playlists()` 快照查找；查找顺序变为 `A.data.byId` → `ext` → `A.qq.cached` → `localQueue` → `lastTrack` → `favoriteTracks` → 最近播放 → 歌单快照。
+- 修复三：`pages/player.html` 的 `bootPage` 在 `A.data.byId` / `A.qq.cached` 都为空时复用 `A.player.findTrack`，冷启动/刷新播放页也能从最近播放或歌单快照恢复；`autoplay=1` 时若播放器状态为播放但 `<audio>` 实际暂停，补一次 `A.audio.play()`，不重新 load。
+- 验证一（首页卡片跨页）：把卡片对应曲目从 `A.tracks` 移除，并让 `A.data.byId` / `A.qq.cached` 都返回 `null`，点击真实 `#recsShelf [data-track]` 卡片后进入播放器，`currentId` 正确、`audioPlaying=true`、`readyState=4`、`error=null`，播放到 9 秒以上。
+- 验证二（最近播放快照）：仅保留 `A.store.recentTracks()` 快照、清空 `A.tracks` 与 QQ 会话缓存，播放 `HEAVEN`（`qq_001kud7r18wwNE`）后跨页进入播放器，`resolvedFrom='mid'`，`currentTime≈9s`，无错误。
+- 验证三（未注册对象直接交给播放器）：`A.player.playExternal` 播放 `烟花易冷`（`qq_004emQMs09Z1lz`），在 `A.data.byId` / `A.qq.cached` 均为空时仍能跨页播放，`readyState=4`、`currentTime≈8.7s`。
+- 版本号 1.1.23 / versionCode 44，资源 v185（`20261203v185`，SW `auramemo-shell-20261203v185`）；产物 `BuildApp/output/AuraMemo-1.1.23.apk`（10,865,233 字节，SHA-256 `5F7E0C7F57B9563DAB8575A9D397A49EF7778D7BB22E3FF05A79003A3F6EC602`）。
 
 ## 2026-12-02 · 1.1.22 歌单/收藏按歌曲身份重新解析
 
@@ -88,6 +101,7 @@
 | 1.1.20 | 2026-12-02 | 41 | v178 | 圆角图标、Program Files 安装目录 |
 | 1.1.21 | 2026-12-02 | 42 | v182 | 移动端音频自动换 MP3 与同源代理，消除 code 4 双重提示 |
 | 1.1.22 | 2026-12-02 | 43 | v184 | 歌单/收藏按歌曲身份重新搜索解析，修复旧快照点击无响应 |
+| 1.1.23 | 2026-12-03 | 44 | v185 | 首页推荐卡传完整曲目、补齐最近播放/歌单查找，修复打开播放器不播放 |
 
 ## 1.0.0 · 首次正式发布（2026-11-25）
 

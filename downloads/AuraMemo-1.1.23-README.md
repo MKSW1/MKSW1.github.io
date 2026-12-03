@@ -1,11 +1,11 @@
 # AuraMemo · 声迹
 
-AuraMemo 是一个“情绪音乐手账”Web App，并同时提供同源 Android WebView 壳与 Electron 桌面端。当前 Android 发布版本为 **1.1.22**；桌面端现有安装包仍为 1.1.20，但运行时加载线上资源，歌单/收藏与音频修复会随线上 v184 生效。
+AuraMemo 是一个“情绪音乐手账”Web App，并同时提供同源 Android WebView 壳与 Electron 桌面端。当前 Android 发布版本为 **1.1.23**；桌面端现有安装包仍为 1.1.20，但运行时加载线上资源，首页推荐播放与歌单/收藏修复会随线上 v185 生效。
 
 ## 当前产物
 
 ```text
-BuildApp/output/AuraMemo-1.1.22.apk     Android（1.1.22 / versionCode 43）
+BuildApp/output/AuraMemo-1.1.23.apk     Android（1.1.23 / versionCode 44）
 install_package/AuraMemo-Setup-1.1.20.exe   Windows 安装包（1.1.20）
 dist/AuraMemo-1.1.20-x64.exe            Windows 便携版（1.1.20）
 ```
@@ -14,12 +14,13 @@ dist/AuraMemo-1.1.20-x64.exe            Windows 便携版（1.1.20）
 
 - 包名：`com.auramemo.app`
 - 应用名：声迹 AuraMemo
-- versionCode 43 / versionName 1.1.22
-- 大小：10,861,137 字节（10.36 MB）
-- SHA-256：`FB24B2A30551298B643EFC0A4919F2148D247700E590D059FE82E049C47A4DC5`
+- versionCode 44 / versionName 1.1.23
+- 大小：10,865,233 字节（10.36 MB）
+- SHA-256：`5F7E0C7F57B9563DAB8575A9D397A49EF7778D7BB22E3FF05A79003A3F6EC602`
 - minSdk 24 / targetSdk 34
 - 签名：`BuildApp/keystore/auramemo-release.jks`，alias `auramemo`；与 1.1.15 使用同一签名，可覆盖升级
 - 启动地址：`https://media.hc833a1c8.nyat.app:14791/`
+- 1.1.23 首页播放修复：推荐卡片把完整曲目交给播放器；`findTrack` 补齐最近播放与歌单快照；播放器页复用完整查找链；修复“打开播放器但不播放”
 - 1.1.22 歌单/收藏修复：旧快照不再直接使用过期临时地址；每次播放按 `qqMid` 或“歌名 + 歌手”用当前 Cookie 重新解析，有 mid 先走 mid，缺 mid 自动搜索
 - 1.1.21 音频修复：安卓端先解析 MP3、同源 `/api/audio/qq` 代理 QQ 音频并透传 Range；不再显示“错误码 4”或双重超时提示
 
@@ -80,7 +81,7 @@ dist/AuraMemo-1.1.20-x64.exe            Windows 便携版（1.1.20）
 | `install_package/` | 最新 Windows 安装包（仅保留当前版本） | 产物归档 |
 | `dist/` | Electron 构建输出（当前版本便携版） | 产物归档 |
 | `docs/` | 清理清单与浅色巡检报告 | 文档 |
-| `CHANGELOG.md` | 1.0.0 → 1.1.22 完整更新日志 | 文档 |
+| `CHANGELOG.md` | 1.0.0 → 1.1.23 完整更新日志 | 文档 |
 
 > `BuildApp/build/`、`BuildApp/app/src/main/assets/www/`、`dist/win-unpacked/` 都是可再生的中间目录，已从工作区清空，下次构建自动重建。
 
@@ -156,9 +157,9 @@ npm run dist
 - 登录账号同时写一份带 `user_id` 的设备镜像；WebView Cookie 丢失后，同一设备仍可按 `ANDROID_ID` 找回。
 - `database/qq-browser-profile/` 是 Chromium 的 QQ 登录配置目录，里面的 `LOG.old`、`000003.log` 等是 LevelDB 数据文件，**不是运行日志，不要手动删除**，否则可能丢失 QQ 登录态。
 
-## 更新日志（1.0.0 → 1.1.22）
+## 更新日志（1.0.0 → 1.1.23）
 
-完整逐版本说明见 [`AuraMemo-1.1.22-CHANGELOG.md`](AuraMemo-1.1.22-CHANGELOG.md)。摘要：
+完整逐版本说明见 [`CHANGELOG.md`](CHANGELOG.md)。摘要：
 
 | 版本 | 主要变化 |
 | --- | --- |
@@ -193,6 +194,7 @@ npm run dist
 | 1.1.20 | 图标改为 squircle 连续圆角（超椭圆 4.2，多尺寸 ICO/Android mipmap 同步）；Windows 安装器改为每机器安装，默认目录 `C:\Program Files\AuraMemo`；版本号 1.1.20 / versionCode 41。 |
 | 1.1.21 | 安卓播放 QQ 歌曲先换 MP3 并走同源音频代理，修复 m4a code 4 与双重超时提示；版本号 1.1.21 / versionCode 42，资源 v182。 |
 | 1.1.22 | 歌单/收藏旧快照不再依赖过期临时地址；播放队列补齐 `findTrack`，每次播放按 mid 或歌名+歌手重新解析；版本号 1.1.22 / versionCode 43，资源 v184。 |
+| 1.1.23 | 首页推荐卡片把完整曲目对象交给播放器，`findTrack` 补齐最近播放/歌单快照，播放器页复用完整查找链，修复“点歌打开播放器但不播放”；版本号 1.1.23 / versionCode 44，资源 v185。 |
 
 ## 2026-12-01 仓库整理
 
