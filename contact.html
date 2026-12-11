@@ -10,9 +10,9 @@
 
 <link rel="stylesheet" href="load_source/fonts/google-fonts.css">
 <link rel="stylesheet" href="css/typewriter.css?v=20261205c">
-<link rel="stylesheet" href="css/liquid-glass.css?v=20261205c">
-<link rel="stylesheet" href="css/glass-surfaces.css?v=20261205c">
-<script src="js/liquid-glass.js?v=20261205c" defer></script>
+<link rel="stylesheet" href="css/liquid-glass.css?v=20261211a">
+<link rel="stylesheet" href="css/glass-surfaces.css?v=20261211a">
+<script src="js/liquid-glass.js?v=20261211a" defer></script>
 <script type="importmap">
 {
   "imports": {
@@ -25,7 +25,7 @@
 <body class="tw-body">
 
 <!-- ======================= NAV ======================= -->
-<header class="tw-nav" data-lg-lens data-lg-strength="0.8">
+<header class="tw-nav">
   <a class="tw-brand" href="index.html" aria-label="麦克斯韦妖 · 首页">
     <span class="tw-brand-mark">M</span>
     <span class="tw-brand-copy">
@@ -482,9 +482,15 @@
     // condensed glass nav after scrolling
     var twNav = document.querySelector('.tw-nav');
     if (twNav) {
+      var twPaper = document.querySelector('.tw-letter');
       var navTick = false;
       var updateNav = function () {
         twNav.classList.toggle('is-scrolled', window.scrollY > 30);
+        if (twPaper) {
+          var navBox = twNav.getBoundingClientRect();
+          var paperBox = twPaper.getBoundingClientRect();
+          twNav.classList.toggle('is-on-paper', paperBox.top < navBox.bottom + 4 && paperBox.bottom > navBox.top);
+        }
         navTick = false;
       };
       window.addEventListener('scroll', function () {

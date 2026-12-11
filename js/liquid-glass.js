@@ -191,9 +191,15 @@
 
     function flush() {
       scheduled = false;
-      var batch = queue;
-      queue = [];
-      for (var i = 0; i < batch.length; i++) paint(batch[i]);
+      /* one surface per frame: painting a whole batch in a single frame
+         stalls the main thread right after a page change */
+      var el = queue.shift();
+      if (el) paint(el);
+      if (queue.length && !scheduled) {
+        scheduled = true;
+        if (window.requestAnimationFrame) requestAnimationFrame(flush);
+        else setTimeout(flush, 16);
+      }
     }
 
     function schedule(el) {

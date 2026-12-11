@@ -515,8 +515,6 @@ window.Navbar = function (props) {
       {
         className: 'site-nav' + (scrolled ? ' is-scrolled' : ''),
         'aria-label': '主导航',
-        'data-lg-lens': '',
-        'data-lg-strength': '0.8',
       },
       h(
         'a',

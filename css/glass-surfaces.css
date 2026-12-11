@@ -894,3 +894,174 @@ body.lg-body .hero-stack::before {
     rgba(3, 5, 9, 0) 100%
   );
 }
+
+/* ============================================================
+   12. chrome · clear-glass nav  (2026-12)
+   ------------------------------------------------------------
+   One nearly colourless pane per page: no dark tint, no SDF
+   lens, no second blur layer. The geometry is identical in both
+   scroll states, so crossing the scroll threshold changes
+   nothing but the shadow — no snap, no re-filter.
+   ============================================================ */
+body .g-nav,
+body .site-nav,
+body .tw-nav,
+body .g-nav.is-scrolled,
+body .site-nav.is-scrolled,
+body .tw-nav.is-scrolled {
+  padding: 8px 10px 8px 14px;
+  border: 0;
+  background-color: rgba(255, 255, 255, 0.026);
+  background-image:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.10) 0%,
+      rgba(255, 255, 255, 0.012) 46%,
+      rgba(255, 255, 255, 0.045) 100%);
+  -webkit-backdrop-filter: blur(10px) saturate(1.5) brightness(1.04);
+  backdrop-filter: blur(10px) saturate(1.5) brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 16px 40px -30px rgba(0, 0, 0, 0.7);
+  transition: box-shadow 0.3s ease;
+}
+
+body .g-nav.is-scrolled,
+body .site-nav.is-scrolled,
+body .tw-nav.is-scrolled {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 20px 46px -28px rgba(0, 0, 0, 0.78);
+}
+
+/* the condensing state must not resize the bar */
+@media (min-width: 761px) {
+  body .g-nav.is-scrolled .g-brand-mark,
+  body .site-nav.is-scrolled .site-brand-mark,
+  body .tw-nav.is-scrolled .tw-brand-mark {
+    width: 38px;
+    height: 38px;
+    font-size: 22px;
+  }
+  /* every page keeps the same 54px bar, so switching pages doesn't jump */
+  body .tw-nav .tw-brand-mark { width: 38px; height: 38px; font-size: 21px; }
+}
+
+body .g-nav.is-scrolled .g-brand-copy small,
+body .site-nav.is-scrolled .site-brand-copy small,
+body .tw-nav.is-scrolled .tw-brand-copy small { opacity: 1; }
+
+/* type: one step larger, brighter, with a tighter glow so it
+   stays legible over amber / video / paper without a dark plate */
+.g-links > a,
+.g-drop > summary,
+.site-link,
+.tw-links > a,
+.tw-links summary {
+  padding: 0 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.62), 0 1px 8px rgba(0, 0, 0, 0.34);
+  -webkit-font-smoothing: antialiased;
+}
+
+.g-brand-copy b,
+.site-brand-copy b,
+.tw-brand-copy b {
+  font-size: 11.5px;
+  letter-spacing: 0.2em;
+  color: #fff;
+}
+
+.g-brand-copy small,
+.site-brand-copy small,
+.tw-brand-copy small {
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+body.tw-body .tw-brand-copy b,
+body.tw-body .tw-brand-copy small { color: rgba(246, 237, 219, 0.95); }
+body.tw-body .tw-links > a:not(.is-active),
+body.tw-body .tw-links summary { color: rgba(248, 240, 223, 0.92); }
+
+/* mobile / tablet: same pane, gentler blur */
+@media (max-width: 1100px) and (min-width: 782px) {
+  .g-links > a,
+  .g-drop > summary,
+  .site-link { padding: 0 9px; font-size: 9.5px; letter-spacing: 0.07em; }
+}
+
+@media (max-width: 760px) {
+  body .g-nav,
+  body .site-nav,
+  body .tw-nav,
+  body .g-nav.is-scrolled,
+  body .site-nav.is-scrolled,
+  body .tw-nav.is-scrolled {
+    padding: 7px 8px 7px 10px;
+    border-radius: 22px;
+    background-color: rgba(255, 255, 255, 0.03);
+    -webkit-backdrop-filter: blur(7px) saturate(1.4) brightness(1.03);
+    backdrop-filter: blur(7px) saturate(1.4) brightness(1.03);
+  }
+  .g-brand-copy b,
+  .site-brand-copy b { font-size: 10.5px; letter-spacing: 0.18em; }
+  .g-brand-copy small,
+  .site-brand-copy small { font-size: 7.5px; }
+}
+
+/* contact page: when the paper letter slides under the bar the pane turns
+   into frosted paper and flips to ink, so it never eats its own labels */
+body.tw-body .tw-nav {
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+body.tw-body .tw-nav .tw-brand-copy b,
+body.tw-body .tw-nav .tw-brand-copy small,
+body.tw-body .tw-nav .tw-links > a,
+body.tw-body .tw-nav .tw-links summary { transition: color 0.3s ease, background-color 0.3s ease; }
+
+body.tw-body .tw-nav.is-on-paper {
+  background-color: rgba(250, 244, 233, 0.9);
+  background-image:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.6) 0%,
+      rgba(255, 255, 255, 0.24) 58%,
+      rgba(255, 255, 255, 0.4) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(120, 96, 66, 0.14),
+    0 18px 40px -30px rgba(60, 40, 20, 0.5);
+}
+
+body.tw-body .tw-nav.is-on-paper .tw-brand-copy b { color: #241708; }
+body.tw-body .tw-nav.is-on-paper .tw-brand-copy small { color: rgba(60, 42, 24, 0.72); }
+
+body.tw-body .tw-nav.is-on-paper .tw-links > a:not(.is-active),
+body.tw-body .tw-nav.is-on-paper .tw-links summary {
+  color: rgba(38, 26, 14, 0.92);
+  text-shadow: none;
+}
+
+body.tw-body .tw-nav.is-on-paper .tw-links > a.is-active {
+  color: #fbf3e3;
+  background-color: #2a1c0e;
+  background-image: linear-gradient(180deg, #3a2814, #241708);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 8px 18px -10px rgba(40, 26, 12, 0.6);
+}
+
+body.tw-body .tw-nav.is-on-paper .tw-menu-btn {
+  background-color: rgba(60, 42, 24, 0.08);
+  background-image: none;
+  border-color: rgba(96, 70, 40, 0.32);
+  color: #2a1c0e;
+  box-shadow: none;
+}
