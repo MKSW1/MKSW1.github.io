@@ -23,6 +23,8 @@
 
 AuraMemo 是一个“情绪音乐手账”Web App，并同时提供同源 Android WebView 壳与 Electron 桌面端。当前 Android 发布版本为 **1.1.23**；桌面端现有安装包仍为 1.1.20，但运行时加载线上资源，首页推荐播放与歌单/收藏修复会随线上 v185 生效。
 
+相关源码已开源在https://github.com/MKSW1/AuraMemo
+
 ### Android APK
 
 - 包名：`com.auramemo.app`
