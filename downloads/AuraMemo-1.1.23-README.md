@@ -1,5 +1,26 @@
 # AuraMemo · 声迹
 
+<p>
+  <a href="https://github.com/MKSW1/AuraMemo/releases/latest"><img src="https://img.shields.io/badge/Release-1.1.23-F26522?style=for-the-badge&logo=github&logoColor=white" alt="Release"></a>
+  <a href="https://github.com/MKSW1/AuraMemo/releases/latest"><img src="https://img.shields.io/badge/Android-1.1.23-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android"></a>
+  <a href="https://github.com/MKSW1/AuraMemo/releases/latest"><img src="https://img.shields.io/badge/Windows-1.1.20-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows"></a>
+  <a href="https://github.com/MKSW1/AuraMemo"><img src="https://img.shields.io/badge/Web-HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white" alt="Web"></a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Node.js-%E2%89%A522.5-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node">
+  <img src="https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite">
+  <img src="https://img.shields.io/badge/Electron-45-47848F?style=for-the-badge&logo=electron&logoColor=white" alt="Electron">
+  <img src="https://img.shields.io/badge/QQ%E9%9F%B3%E4%B9%90-API-31C27C?style=for-the-badge&logo=tencentqq&logoColor=white" alt="QQ Music">
+</p>
+
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge&logo=opensourceinitiative&logoColor=white" alt="License"></a>
+  <a href="https://github.com/MKSW1/AuraMemo/stargazers"><img src="https://img.shields.io/github/stars/MKSW1/AuraMemo?style=for-the-badge&logo=github&color=181717" alt="Stars"></a>
+  <a href="https://github.com/MKSW1/AuraMemo/releases"><img src="https://img.shields.io/github/downloads/MKSW1/AuraMemo/total?style=for-the-badge&logo=github&color=FF6A00" alt="Downloads"></a>
+  <a href="https://github.com/MKSW1/AuraMemo/commits/main"><img src="https://img.shields.io/github/last-commit/MKSW1/AuraMemo?style=for-the-badge&logo=git&color=8B5CF6" alt="Last commit"></a>
+</p>
+
 AuraMemo 是一个“情绪音乐手账”Web App，并同时提供同源 Android WebView 壳与 Electron 桌面端。当前 Android 发布版本为 **1.1.23**；桌面端现有安装包仍为 1.1.20，但运行时加载线上资源，首页推荐播放与歌单/收藏修复会随线上 v185 生效。
 
 ### Android APK
