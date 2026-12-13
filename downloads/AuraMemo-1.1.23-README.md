@@ -23,7 +23,6 @@ AuraMemo 是一个“情绪音乐手账”Web App，并同时提供同源 Androi
 - AppID `com.auramemo.desktop`，productName `AuraMemo`，无边框液态玻璃窗口
 - 安装器默认安装目录为 **`C:\Program Files\AuraMemo`**（每机器安装，需管理员/UAC），安装向导仍保留“选择安装位置”页，可改到其他盘符或目录
 - 无代码签名证书，首次运行会有 SmartScreen 提示
-- 如果旧版曾按当前用户安装到 `%LOCALAPPDATA%\Programs\AuraMemo`，建议先卸旧版再装 1.1.20，避免两份快捷方式/协议注册并存
 
 ## 功能概览
 
