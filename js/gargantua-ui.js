@@ -1,7 +1,10 @@
 // GARGANTUA · WebGL scene + telemetry wiring.
 // Basic page chrome lives in gargantua-core.js (plain script), so it keeps
 // working even when this module or WebGL fails.
-import { createGargantua } from '../load_source/gargantua/engine.js?v=20261201f';
+import { createGargantua } from '../load_source/gargantua/engine.js?v=20261217a';
+import { initLiquidGlass } from './lg-glass.js?v=20261217a';
+
+let glass = null;
 
 function setupViewButtons(scene) {
   const buttons = Array.from(document.querySelectorAll('[data-view]'));
@@ -51,6 +54,8 @@ export function mountGargantuaPage(canvas, opts = {}) {
     try {
       scene = createGargantua(canvas, {
         forceTier: opts.forceTier,
+        // same-task snapshot hook for the liquid-glass layer
+        onFrame: () => { if (glass) glass.onSceneFrame(); },
         onTelemetry: (t) => {
           const map = {
             distance: t.distance,
@@ -79,6 +84,17 @@ export function mountGargantuaPage(canvas, opts = {}) {
   setupViewButtons(scene);
   setupQuality(scene);
   if (!scene) document.body.classList.add('gl-error');
+
+  // Liquid-glass shader layer: shades the [data-lg-glass] surfaces from the
+  // live black-hole canvas. Returns null (CSS glass stays) when unsupported.
+  if (scene && canvas && !document.body.classList.contains('gl-error')) {
+    try {
+      glass = initLiquidGlass({ source: canvas });
+    } catch (err) {
+      console.warn('[lg-glass] init failed, keeping CSS glass:', err);
+      glass = null;
+    }
+  }
 
   // Pause the raytracer when the hero leaves the viewport (battery / heat).
   const hero = document.querySelector(opts.heroSelector || '#g-hero');

@@ -10,8 +10,8 @@
 
 <link rel="stylesheet" href="load_source/fonts/google-fonts.css">
 <link rel="stylesheet" href="css/gargantua.css?v=20261205e">
-<link rel="stylesheet" href="css/liquid-glass.css?v=20261205e">
-<link rel="stylesheet" href="css/glass-surfaces.css?v=20261205e">
+<link rel="stylesheet" href="css/liquid-glass.css?v=20261217a">
+<link rel="stylesheet" href="css/glass-surfaces.css?v=20261217a">
 <script src="js/liquid-glass.js?v=20261211a" defer></script>
 <script src="js/gargantua-core.js?v=20261201i" defer></script>
 <script type="importmap">
@@ -30,7 +30,7 @@
 <div id="g-fx" aria-hidden="true"></div>
 <div class="g-corners" aria-hidden="true"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></div>
 
-<header class="g-nav">
+<header class="g-nav" data-lg-glass="nav">
   <a class="g-brand" href="index.html" aria-label="麦克斯韦妖 · 首页">
     <span class="g-brand-mark">M</span>
     <span class="g-brand-copy">
@@ -57,7 +57,7 @@
     <a href="contact.html">联系我</a>
   </nav>
 
-  <a class="g-nav-cta" href="contact.html">CONTACT ↗</a>
+  <a class="g-nav-cta" href="contact.html" data-lg-glass="cta">CONTACT ↗</a>
   <button class="g-menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-controls="g-mobile-menu" aria-label="打开菜单">
     <span></span><span></span><span></span>
   </button>
@@ -112,12 +112,12 @@
         <span class="g-chip is-amber">Bonsai 2.5 · 27B</span>
       </div>
       <div class="g-cta g-reveal is-in" style="--d:320ms">
-        <a class="g-btn is-primary" href="#auramemo">浏览三个系统 <span class="arrow">↓</span></a>
-        <a class="g-btn" href="#downloads">直接下载 <span class="arrow">↓</span></a>
-        <a class="g-btn" href="contact.html">技术交流 <span class="arrow">→</span></a>
+        <a class="g-btn is-primary" href="#auramemo" data-lg-glass="btnPrimary">浏览三个系统 <span class="arrow">↓</span></a>
+        <a class="g-btn" href="#downloads" data-lg-glass="btn">直接下载 <span class="arrow">↓</span></a>
+        <a class="g-btn" href="contact.html" data-lg-glass="btn">技术交流 <span class="arrow">→</span></a>
       </div>
 
-      <div data-lg-lens data-lg-strength="0.9" class="g-hero-stats g-reveal is-in" style="--d:400ms">
+      <div class="g-hero-stats g-reveal is-in" data-lg-glass="stats" style="--d:400ms">
         <div class="g-stat"><b>03</b><span>系统 / SYSTEMS</span></div>
         <div class="g-stat"><b>06</b><span>平台入口 / CLIENTS</span></div>
         <div class="g-stat"><b>82K</b><span>上下文 / CONTEXT</span></div>
@@ -137,7 +137,7 @@
       <div class="row"><span class="k">FRAME RATE</span><span class="v" data-tel="fps">— FPS</span></div>
     </div>
 
-    <div data-lg-lens data-lg-strength="0.75" class="g-deck" aria-label="黑洞视角控制">
+    <div class="g-deck" data-lg-glass="deck" aria-label="黑洞视角控制">
       <div class="g-deck-title">
         <span>VIEW CONTROL</span>
         <button class="g-deck-hud" type="button" data-hud-toggle aria-pressed="true"><span data-hud-label>HUD ON</span></button>
@@ -158,7 +158,7 @@
 
   <!-- ======================= AURAMEMO ======================= -->
   <section class="g-section" id="auramemo">
-    <div class="g-section-inner" data-lg-lens data-lg-strength="0.7">
+    <div class="g-section-inner" data-lg-glass="panel">
       <div class="g-kicker g-reveal">01 / AURAMEMO · 声迹 <span>· EMOTION MUSIC JOURNAL</span></div>
       <div class="g-feature g-reveal">
         <div class="g-feature-copy">
@@ -211,7 +211,7 @@
 
   <!-- ======================= OPENCRAFT ======================= -->
   <section class="g-section" id="opencraft">
-    <div class="g-section-inner" data-lg-lens data-lg-strength="0.7">
+    <div class="g-section-inner" data-lg-glass="panel">
       <div class="g-kicker g-reveal">02 / OPENCRAFT <span>· LOOP SEARCH WORKBENCH</span></div>
       <div class="g-feature g-reveal">
         <div class="g-feature-copy">
@@ -260,7 +260,7 @@
 
   <!-- ======================= BONSAI ======================= -->
   <section class="g-section" id="bonsai">
-    <div class="g-section-inner" data-lg-lens data-lg-strength="0.7">
+    <div class="g-section-inner" data-lg-glass="panel">
       <div class="g-kicker g-reveal">03 / BONSAI 2.5 27B <span>· LOCAL VISION INFERENCE</span></div>
       <div class="g-feature g-reveal">
         <div class="g-feature-copy">
@@ -309,7 +309,7 @@ vram        = ~12.0 GiB
 
   <!-- ======================= ARCHITECTURE ======================= -->
   <section class="g-section" id="architecture">
-    <div class="g-section-inner" data-lg-lens data-lg-strength="0.7">
+    <div class="g-section-inner" data-lg-glass="panel">
       <div class="g-section-head g-reveal">
         <div>
           <div class="g-kicker">04 / SYSTEM ARCHITECTURE <span>· 检索循环</span></div>
@@ -350,7 +350,7 @@ vram        = ~12.0 GiB
 
   <!-- ======================= DOWNLOADS ======================= -->
   <section class="g-section" id="downloads">
-    <div class="g-section-inner" data-lg-lens data-lg-strength="0.7">
+    <div class="g-section-inner" data-lg-glass="panel">
       <div class="g-section-head g-reveal">
         <div>
           <div class="g-kicker">05 / DOWNLOAD CENTER <span>· 下载中心</span></div>
@@ -455,7 +455,7 @@ vram        = ~12.0 GiB
 </footer>
 
 <script type="module">
-  import { mountGargantuaPage } from './js/gargantua-ui.js?v=20261201i';
+  import { mountGargantuaPage } from './js/gargantua-ui.js?v=20261217a';
   window.__gargantua = mountGargantuaPage(document.getElementById('view'), { heroSelector: '#g-hero' });
 </script>
 </body>

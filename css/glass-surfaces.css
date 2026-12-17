@@ -1065,3 +1065,51 @@ body.tw-body .tw-nav.is-on-paper .tw-menu-btn {
   color: #2a1c0e;
   box-shadow: none;
 }
+
+/* ============================================================
+   13. shader glass  (2026-12 · ybouane/liquidglass port)
+   ------------------------------------------------------------
+   `js/lg-glass.js` shades [data-lg-glass] surfaces in WebGL from the
+   live black-hole canvas (bevel refraction + dispersion + fresnel +
+   inner stroke + drop shadow). `html.lg-shader` is set only once the
+   first frame is on the canvases — until then, and whenever the layer
+   is skipped (?lg=off / small screens / reduced transparency / no
+   WebGL), the CSS glass above stays in charge untouched.
+   ============================================================ */
+.lg-glass-canvas { display: none; }
+
+html.lg-shader [data-lg-glass] {
+  isolation: isolate;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  /* swap materials instantly — no cross-fade of the old CSS glass */
+  transition-property: transform, opacity !important;
+}
+
+html.lg-shader [data-lg-glass]::before,
+html.lg-shader [data-lg-glass]::after { display: none !important; }
+
+/* the canvas sits at z-index:-1 inside the element's own stacking
+   context: above its (transparent) background, below every child —
+   including bare text nodes in <a>/<button> labels */
+html.lg-shader [data-lg-glass] > .lg-glass-canvas {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* glass pills: white label on the shader surface (demo: hero buttons) */
+html.lg-shader [data-lg-glass="cta"],
+html.lg-shader [data-lg-glass="btn"],
+html.lg-shader [data-lg-glass="btnPrimary"] {
+  color: #fff !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 1px 10px rgba(0, 0, 0, 0.28);
+}
+html.lg-shader [data-lg-glass="btnPrimary"] { font-weight: 700; }
+
+/* the nav CTA keeps its pill footprint once its white slab is gone */
+html.lg-shader .g-nav > .g-nav-cta { position: relative; }

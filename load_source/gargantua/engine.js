@@ -64,7 +64,7 @@ function pickInitialTier() {
 /**
  * Mount the raytracer on a full-screen canvas.
  * @param {HTMLCanvasElement} canvas
- * @param {{onTelemetry?: Function, forceTier?: string, reducedMotion?: boolean}} opts
+ * @param {{onTelemetry?: Function, onFrame?: Function, forceTier?: string, reducedMotion?: boolean}} opts
  */
 export function createGargantua(canvas, opts = {}) {
   const reducedMotion = opts.reducedMotion ||
@@ -292,6 +292,11 @@ export function createGargantua(canvas, opts = {}) {
     if (!ready) {
       ready = true;
       document.body.classList.add('gl-ready');
+    }
+    // Same-task hook: the only moment the (preserveDrawingBuffer:false)
+    // canvas holds valid pixels — the liquid-glass layer snapshots it here.
+    if (opts.onFrame) {
+      try { opts.onFrame(now); } catch (_e) { /* glass layer must never break the scene */ }
     }
     trackFps(dt);
   }
