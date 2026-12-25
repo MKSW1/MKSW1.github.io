@@ -93,7 +93,6 @@ export function createGargantua(canvas, opts = {}) {
   let disposed = false;
   let ready = false;
   let contextLost = false;
-  let tierAutoDropped = false;
 
   let mode = reducedMotion ? 'poster' : 'cine';
   let cineTime = 0;
@@ -110,8 +109,10 @@ export function createGargantua(canvas, opts = {}) {
 
   let fpsSmooth = 0;
   let fpsFrames = 0;
-  let fpsTime = 0;
+  let fpsWindow = 0;
+  let fpsWindows = 0;
   let lowTime = 0;
+  let lastTierDrop = -1e9;
   let maxFps = stillMode ? 1 : (reducedMotion ? 12 : 60);
   let lastFrame = 0;
 
@@ -298,27 +299,37 @@ export function createGargantua(canvas, opts = {}) {
     if (opts.onFrame) {
       try { opts.onFrame(now); } catch (_e) { /* glass layer must never break the scene */ }
     }
-    trackFps(dt);
+    trackFps(now);
   }
 
-  function trackFps(dt) {
+  // Real-time FPS window (not capped frame dt): a 5 fps device must read 5 fps,
+  // or the adaptive tier drop would take 8 real seconds instead of 2.
+  function trackFps(now) {
+    if (!fpsWindow) { fpsWindow = now; fpsFrames = 0; return; }
     fpsFrames++;
-    fpsTime += dt;
-    if (fpsTime >= 1) {
-      const fps = fpsFrames / fpsTime;
-      fpsSmooth = fpsSmooth > 0 ? fpsSmooth * 0.6 + fps * 0.4 : fps;
-      if (!reducedMotion && fpsSmooth < 26 && tierName !== 'standard' && !tierAutoDropped) {
-        lowTime += 1;
-        if (lowTime >= 4) {
-          tierAutoDropped = true;
-          setTier(TIER_ORDER[Math.max(0, TIER_ORDER.indexOf(tierName) - 1)], false);
-          document.body.classList.add('gl-adaptive');
-        }
-      } else {
+    const span = now - fpsWindow;
+    if (span < 1000) return;
+    if (span > 2600) { fpsWindow = now; fpsFrames = 0; return; } // resumed after a pause
+    const fps = fpsFrames * 1000 / span;
+    fpsWindow = now;
+    fpsFrames = 0;
+    fpsWindows++;
+    fpsSmooth = fpsSmooth > 0 ? fpsSmooth * 0.6 + fps * 0.4 : fps;
+
+    if (reducedMotion || tierName === 'standard') { lowTime = 0; return; }
+    if (fpsWindows < 2) return; // first window only seeds fpsSmooth (startup hitches)
+    if (fpsSmooth < 26) {
+      lowTime += 1;
+      const need = fpsSmooth < 16 ? 2 : 3; // drop sooner when it is really bad
+      if (lowTime >= need && now - lastTierDrop > 3200) {
+        lastTierDrop = now;
         lowTime = 0;
+        fpsSmooth = 0;
+        setTier(TIER_ORDER[Math.max(0, TIER_ORDER.indexOf(tierName) - 1)], false);
+        document.body.classList.add('gl-adaptive');
       }
-      fpsFrames = 0;
-      fpsTime = 0;
+    } else {
+      lowTime = 0;
     }
   }
 
@@ -425,7 +436,7 @@ export function createGargantua(canvas, opts = {}) {
     getMode: () => mode,
     setActive(v) {
       active = !!v;
-      if (active) clock.getDelta();
+      if (active) { clock.getDelta(); fpsWindow = 0; }
     },
     setMaxFps(v) { maxFps = clamp(v, 10, 60); },
     setScrollDepth(v) { scrollDepth = clamp(v || 0, 0, 1); },

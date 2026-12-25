@@ -26,8 +26,23 @@
      on the snapshot is static and surfaces are re-shaded only when
      something moves (scroll / resize / hover) — idle costs zero.
    • Elements keep their CSS glass (glass-surfaces.css) as fallback:
-     small screens, data-saver, reduced transparency, ?lg=off or any
+     data-saver, reduced transparency, low-core devices, ?lg=off or any
      WebGL failure never reach the shader path.
+
+   Performance notes (2026-12)
+   ---------------------------
+   • Scene-only motion (the slow camera drift) refreshes the glass at
+     ~20 fps; scrolling / resizing / pointer input refresh every frame.
+   • The 9-tap gaussian is folded into 5 bilinear taps (same kernel,
+     44% fewer texture fetches); the snapshot is updated with
+     texSubImage2D instead of re-allocating the texture.
+   • Each surface remembers what it last drew (rect + upload stamp) and
+     is skipped when nothing it depends on changed (e.g. the fixed nav
+     while scrolling through a paused scene).
+   • Surfaces that are only partly on screen are rendered + copied only
+     inside their visible sub-rect (GL scissor).
+   • Layout reads are batched before any render work; computed styles
+     are never read per frame (radius is cached on resize).
    ============================================================ */
 
 const VS_GLASS = `
@@ -159,14 +174,17 @@ void main() {
   }
   vec2 refr = refrPx * pxToUV;
 
-  // ── Micro-distortion noise ──
-  vec2 ns = v_localPx * 0.08;
-  vec2 micro = (vec2(hash(ns), hash(ns + vec2(37.0))) - 0.5) * u_distort * 4.0 * pxToUV;
+  vec2 base = v_screenUV + refr;
+
+  // ── Micro-distortion noise (uniform branch: free while u_distort == 0) ──
+  if (u_distort > 0.0001) {
+    vec2 ns = v_localPx * 0.08;
+    base += (vec2(hash(ns), hash(ns + vec2(37.0))) - 0.5) * u_distort * 4.0 * pxToUV;
+  }
 
   // ── Chromatic aberration ──
   float caS = u_chroma * 18.0 * (edge * 0.7 + 0.3) * 2.0;
   vec2 caD = N.xy * caS * pxToUV;
-  vec2 base = v_screenUV + refr + micro;
 
   vec3 sharp = vec3(
     texture2D(u_bgTex, base + caD).r,
@@ -194,23 +212,26 @@ void main() {
   col = mix(col, col * vec3(0.92, 0.95, 1.05), u_tint);
   col *= 1.0 + 0.06 * depth;
 
-  // ── Fresnel ──
-  float fres = pow(1.0 - abs(N.z), 4.0) * u_fresnel;
+  // ── Fresnel (pow(·, 4) as two squarings) ──
+  float fz = 1.0 - abs(N.z);
+  float fz2 = fz * fz;
+  float fres = fz2 * fz2 * u_fresnel;
 
   // ── Specular highlights (multi-light Blinn-Phong) ──
-  // (y-down frame: negative y = up, so the key lights sit top-left/top-right)
-  vec3 V = vec3(0.0, 0.0, 1.0);
-  vec3 L1 = normalize(vec3(0.4, -0.7, 1.0));
-  vec3 H1 = normalize(L1 + V);
-  float sp1 = pow(max(dot(N, H1), 0.0), 90.0);
-  vec3 L2 = normalize(vec3(-0.3, 0.5, 1.0));
-  vec3 H2 = normalize(L2 + V);
-  float sp2 = pow(max(dot(N, H2), 0.0), 50.0) * 0.3;
-  vec3 L3 = normalize(vec3(0.1, -0.3, 1.0));
-  float spB = pow(max(dot(N, L3), 0.0), 6.0) * 0.1;
-  vec3 L4 = normalize(vec3(0.0, -0.9, 0.4));
-  vec3 H4 = normalize(L4 + V);
-  float sp4 = pow(max(dot(N, H4), 0.0), 120.0) * 0.6;
+  // Half-vectors are pre-normalised constants of the original lights
+  // (L1=(.4,-.7,1) L2=(-.3,.5,1) L3=(.1,-.3,1) L4=(0,-.9,.4), V=+z).
+  // The sharp lobes skip pow() wherever their contribution is < 1e-4.
+  float n1 = dot(N, vec3(0.16511, -0.28894, 0.94298));
+  float sp1 = 0.0;
+  if (n1 > 0.90) sp1 = pow(n1, 90.0);
+  float n2 = dot(N, vec3(-0.13423, 0.22371, 0.96536));
+  float sp2 = 0.0;
+  if (n2 > 0.85) sp2 = pow(n2, 50.0) * 0.3;
+  float n3 = max(dot(N, vec3(0.09535, -0.28604, 0.95346)), 0.0);
+  float spB = pow(n3, 6.0) * 0.1;
+  float n4 = dot(N, vec3(0.0, -0.54491, 0.83848));
+  float sp4 = 0.0;
+  if (n4 > 0.92) sp4 = pow(n4, 120.0) * 0.6;
   float totalSpec = (sp1 + sp2 + spB + sp4) * u_spec;
 
   // ── Inner border / stroke highlight ──
@@ -255,7 +276,8 @@ void main() {
   gl_FragColor = texture2D(u_tex, v_uv);
 }`;
 
-// 9-tap gaussian, single direction
+// 9-tap gaussian folded into 5 bilinear taps — same kernel, fewer fetches
+// (pairs (w1,w2) and (w3,w4) are merged via the hardware linear filter).
 const FS_BLUR = `
 precision mediump float;
 uniform sampler2D u_tex;
@@ -263,14 +285,10 @@ uniform vec2 u_dir;
 varying vec2 v_uv;
 void main() {
   vec4 s  = texture2D(u_tex, v_uv) * 0.227027;
-  s += texture2D(u_tex, v_uv + u_dir * 1.0) * 0.194594;
-  s += texture2D(u_tex, v_uv - u_dir * 1.0) * 0.194594;
-  s += texture2D(u_tex, v_uv + u_dir * 2.0) * 0.121622;
-  s += texture2D(u_tex, v_uv - u_dir * 2.0) * 0.121622;
-  s += texture2D(u_tex, v_uv + u_dir * 3.0) * 0.054054;
-  s += texture2D(u_tex, v_uv - u_dir * 3.0) * 0.054054;
-  s += texture2D(u_tex, v_uv + u_dir * 4.0) * 0.016216;
-  s += texture2D(u_tex, v_uv - u_dir * 4.0) * 0.016216;
+  s += texture2D(u_tex, v_uv + u_dir * 1.384615) * 0.316216;
+  s += texture2D(u_tex, v_uv - u_dir * 1.384615) * 0.316216;
+  s += texture2D(u_tex, v_uv + u_dir * 3.230769) * 0.070270;
+  s += texture2D(u_tex, v_uv - u_dir * 3.230769) * 0.070270;
   gl_FragColor = s;
 }`;
 
@@ -344,7 +362,10 @@ const PRESETS = {
   },
 };
 
-const BLUR_SIGMA = 14; // css px, global blur texture
+const PROF_FINISH = /[?&]lg=prof\b/.test(location.search); // dev: gl.finish() per stage
+const BLUR_SIGMA = 14;       // css px, global blur texture
+const SCENE_INTERVAL_MS = 48; // glass cadence while only the backdrop drifts (~20 fps)
+const INTERACT_MS = 220;      // full-rate window after scroll / resize / pointer input
 
 /* ------------------------------------------------------------ */
 
@@ -354,9 +375,11 @@ function eligible() {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-transparency: reduce)').matches) return false;
   const conn = navigator.connection || {};
   if (conn.saveData) return false;
-  if ((window.innerWidth || 0) < 1024) return false; // phones keep the CSS glass
   if ((navigator.hardwareConcurrency || 8) < 4) return false;
   if ((navigator.deviceMemory || 8) < 4) return false;
+  // phones are included: the shader path replaces their per-layer CSS
+  // backdrop-filter blur (kept only for very small / weak devices)
+  if ((window.innerWidth || 0) < 360) return false;
   return true;
 }
 
@@ -382,10 +405,13 @@ export function initLiquidGlass(opts) {
   try {
     gl = glc.getContext('webgl', {
       alpha: true, premultipliedAlpha: false, antialias: false,
-      depth: false, stencil: false, preserveDrawingBuffer: true,
+      depth: false, stencil: false, preserveDrawingBuffer: false,
     }) || glc.getContext('experimental-webgl', { alpha: true, premultipliedAlpha: false, antialias: false });
   } catch (_e) { gl = null; }
   if (!gl) return null;
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.disable(gl.BLEND);
 
   function compile(type, src) {
     const s = gl.createShader(type);
@@ -466,25 +492,31 @@ export function initLiquidGlass(opts) {
   let destroyed = false;
   let lastUpload = 0;
   let lastDraw = 0;
-  let frameUploads = 0;
+  let lastInteract = 0;
+  let uploadStamp = 0;
+  let framesSeen = 0;
+  let framesDrawn = 0;
+  const prof = { upload: 0, blur: 0, glass: 0, copy: 0, frames: 0 };
 
   // Snapshot the scene canvas into bgTex + a half-res gaussian-blurred copy.
   function uploadSource() {
     const sw = source.width | 0, sh = source.height | 0;
     if (sw < 2 || sh < 2) return false;
 
+    const t0 = performance.now();
     gl.activeTexture(gl.TEXTURE0);
     if (!bgTex) bgTex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, bgTex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
     if (bgW !== sw || bgH !== sh) {
       bgW = sw; bgH = sh;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    } else {
+      // same size → update in place, no texture re-allocation
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
     }
 
     const tw = Math.max(2, sw >> 1);
@@ -497,7 +529,12 @@ export function initLiquidGlass(opts) {
       fboW = tw; fboH = th;
     }
 
+    if (PROF_FINISH) gl.finish();
+    const t1 = performance.now();
+    prof.upload += t1 - t0;
+
     gl.disable(gl.BLEND);
+    gl.disable(gl.SCISSOR_TEST);
 
     // downsample bgTex → fboA
     gl.bindFramebuffer(gl.FRAMEBUFFER, fboA.fbo);
@@ -529,11 +566,14 @@ export function initLiquidGlass(opts) {
       drawQuad(blurP);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (PROF_FINISH) gl.finish();
+    prof.blur += performance.now() - t1;
     return true;
   }
 
   // ── per-element state ──
   const items = [];
+  const elMap = new Map();
 
   function readRadius(el, w, h) {
     let raw = '';
@@ -547,7 +587,9 @@ export function initLiquidGlass(opts) {
     return Math.max(0, Math.min(r, Math.min(w, h) / 2));
   }
 
-  // (re)measure one surface; returns true when its buffer changed
+  // (re)measure one surface; returns true when its buffer changed.
+  // Only called on init / resize / ResizeObserver / font load — never per frame,
+  // so scrolling never forces a style recalculation here.
   function measure(st) {
     const el = st.el;
     const w = el.offsetWidth;
@@ -568,25 +610,51 @@ export function initLiquidGlass(opts) {
     st.canvas.style.top = -pad + 'px';
     st.canvas.style.width = (w + pad * 2) + 'px';
     st.canvas.style.height = (h + pad * 2) + 'px';
+    if (st.ctx) st.ctx.imageSmoothingEnabled = false; // 1:1 pixel copies
     if (glc.width < bw || glc.height < bh) {
       glc.width = Math.max(glc.width, bw);
       glc.height = Math.max(glc.height, bh);
     }
+    st.drawnSig = '';
     return true;
   }
 
-  function render(st) {
-    const el = st.el;
-    measure(st);
+  function render(st, rect) {
     const cw = st.bufW, ch = st.bufH;
     if (!cw || !ch) return;
-    const rect = el.getBoundingClientRect();
     if (rect.width < 4 || rect.height < 4) return;
     const vw = window.innerWidth, vh = window.innerHeight;
     const pad = st.pad;
     if (rect.bottom + pad < 0 || rect.top - pad > vh || rect.right + pad < 0 || rect.left - pad > vw) return;
 
     const cfg = st.cfg;
+    // what this surface was last shaded from — skip when unchanged
+    const sig = (rect.left + 16384).toFixed(2) + '|' + (rect.top + 16384).toFixed(2) + '|' +
+      rect.width.toFixed(1) + '|' + rect.height.toFixed(1) + '|' + cw + 'x' + ch +
+      (st.hover ? 'h' : '') + (st.pressed ? 'p' : '');
+    if (st.drawnUpload === uploadStamp && st.drawnSig === sig) return;
+
+    // visible portion of the padded canvas → scissor + partial copy
+    const totalW = st.w + pad * 2, totalH = st.h + pad * 2;
+    const ox = rect.left - pad, oy = rect.top - pad;
+    let sx = 0, sy = 0, sw = cw, sh = ch, clipped = false;
+    const vx0 = Math.max(0, -ox), vx1 = Math.min(totalW, vw - ox);
+    const vy0 = Math.max(0, -oy), vy1 = Math.min(totalH, vh - oy);
+    if (vx1 - vx0 < 1 || vy1 - vy0 < 1) return;
+    if (vx0 > 0.01 || vy0 > 0.01 || vx1 < totalW - 0.01 || vy1 < totalH - 0.01) {
+      const fx = cw / totalW, fy = ch / totalH;
+      sx = Math.max(0, Math.floor(vx0 * fx));
+      sy = Math.max(0, Math.floor(vy0 * fy));
+      const ex = Math.min(cw, Math.ceil(vx1 * fx));
+      const ey = Math.min(ch, Math.ceil(vy1 * fy));
+      sw = ex - sx; sh = ey - sy;
+      if (sw <= 0 || sh <= 0) return;
+      clipped = true;
+    }
+
+    st.drawnUpload = uploadStamp;
+    st.drawnSig = sig;
+
     let zR = cfg.zRadius;
     let bri = cfg.brightness;
     let shSpread = cfg.shadowSpread;
@@ -595,10 +663,15 @@ export function initLiquidGlass(opts) {
       else if (st.hover) { bri += 0.2; }
     }
 
+    const t0 = performance.now();
     const U = glassP.u;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.BLEND);
     gl.viewport(0, glc.height - ch, cw, ch);
+    if (clipped) {
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(sx, glc.height - (sy + sh), sw, sh);
+    }
     gl.useProgram(glassP.p);
 
     gl.activeTexture(gl.TEXTURE0);
@@ -632,33 +705,44 @@ export function initLiquidGlass(opts) {
     gl.uniform1f(U.u_bevelMode, cfg.bevelMode || 0);
 
     drawQuad(glassP);
+    if (clipped) gl.disable(gl.SCISSOR_TEST);
+    if (PROF_FINISH) gl.finish();
+    const t1 = performance.now();
+    prof.glass += t1 - t0;
 
-    st.ctx.clearRect(0, 0, cw, ch);
-    st.ctx.drawImage(glc, 0, 0, cw, ch, 0, 0, cw, ch);
+    // copy the (visible) region 1:1 into the element's 2D canvas
+    st.ctx.drawImage(glc, sx, sy, sw, sh, sx, sy, sw, sh);
+    prof.copy += performance.now() - t1;
   }
 
   function drawAll() {
     if (!ready || destroyed || document.hidden) return;
     lastDraw = performance.now();
-    for (let i = 0; i < items.length; i++) {
+    const n = items.length;
+    // read phase — one layout flush at most, no DOM writes interleaved
+    for (let i = 0; i < n; i++) {
       const st = items[i];
-      if (!st.visible) continue;
-      try { render(st); } catch (err) { console.warn('[lg-glass] render skipped:', err); }
+      st._rect = (st.visible && st.bufW) ? st.el.getBoundingClientRect() : null;
     }
+    for (let i = 0; i < n; i++) {
+      const st = items[i];
+      if (!st._rect) continue;
+      try { render(st, st._rect); } catch (err) { console.warn('[lg-glass] render skipped:', err); }
+    }
+    prof.frames++;
   }
 
   // Called by the scene engine inside its rAF, right after composer.render().
-  // Once ready, surfaces refresh at ~30 fps (every other 60 Hz frame) unless
-  // the page is scrolling — motion always wins over throttling.
+  // While only the backdrop drifts the glass refreshes at ~20 fps; scrolling,
+  // resizing and pointer input always refresh at full frame rate.
   let lastScrollY = -1;
   function onSceneFrame() {
     if (destroyed) return;
     const now = performance.now();
+    framesSeen++;
     const y = window.scrollY | 0;
-    if (ready && y === lastScrollY && now - lastUpload < 22) {
-      frameUploads++; // frame skipped (throttle) — keep-alive only
-      return;
-    }
+    const interacting = y !== lastScrollY || now - lastInteract < INTERACT_MS;
+    if (ready && !interacting && now - lastUpload < SCENE_INTERVAL_MS) return;
     lastScrollY = y;
     try {
       if (!uploadSource()) return;
@@ -668,7 +752,8 @@ export function initLiquidGlass(opts) {
       return;
     }
     lastUpload = now;
-    frameUploads++;
+    uploadStamp++;
+    framesDrawn++;
     if (!ready) {
       ready = true;
       drawAll(); // first shaded pixels land before the class flips the CSS off
@@ -716,15 +801,17 @@ export function initLiquidGlass(opts) {
       ctx: canvas.getContext('2d'),
       w: 0, h: 0, dpr: 0, pad: 0, radius: 0, bufW: 0, bufH: 0,
       visible: true, hover: false, pressed: false,
+      drawnUpload: -1, drawnSig: '', _rect: null,
     };
     items.push(st);
+    elMap.set(el, st);
 
     if (cfg.button) {
-      el.addEventListener('pointerenter', () => { st.hover = true; requestTick(); });
-      el.addEventListener('pointerleave', () => { st.hover = false; st.pressed = false; requestTick(); });
-      el.addEventListener('pointerdown', () => { st.pressed = true; requestTick(); });
-      el.addEventListener('pointerup', () => { st.pressed = false; requestTick(); });
-      el.addEventListener('pointercancel', () => { st.pressed = false; requestTick(); });
+      el.addEventListener('pointerenter', () => { st.hover = true; lastInteract = performance.now(); requestTick(); });
+      el.addEventListener('pointerleave', () => { st.hover = false; st.pressed = false; lastInteract = performance.now(); requestTick(); });
+      el.addEventListener('pointerdown', () => { st.pressed = true; lastInteract = performance.now(); requestTick(); });
+      el.addEventListener('pointerup', () => { st.pressed = false; lastInteract = performance.now(); requestTick(); });
+      el.addEventListener('pointercancel', () => { st.pressed = false; lastInteract = performance.now(); requestTick(); });
     }
 
     if ('IntersectionObserver' in window) {
@@ -732,10 +819,11 @@ export function initLiquidGlass(opts) {
         io = new IntersectionObserver((entries) => {
           let changed = false;
           entries.forEach((entry) => {
-            const s = items.find((it) => it.el === entry.target);
+            const s = elMap.get(entry.target);
             if (!s) return;
             if (s.visible !== entry.isIntersecting) {
               s.visible = entry.isIntersecting;
+              s.drawnSig = '';
               if (s.visible) changed = true;
             }
           });
@@ -746,18 +834,27 @@ export function initLiquidGlass(opts) {
     }
     if ('ResizeObserver' in window) {
       if (!ro) {
-        ro = new ResizeObserver(() => { requestTick(); });
+        ro = new ResizeObserver((entries) => {
+          let changed = false;
+          for (let i = 0; i < entries.length; i++) {
+            const s = elMap.get(entries[i].target);
+            if (s && measure(s)) changed = true;
+          }
+          if (changed) requestTick();
+        });
       }
       ro.observe(el);
     }
+    measure(st);
   });
 
-  function onScroll() { requestTick(); }
+  function onScroll() { lastInteract = performance.now(); requestTick(); }
   let resizeTimer = 0;
   function onResize() {
+    lastInteract = performance.now();
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      items.forEach((st) => { st.bufW = 0; st.bufH = 0; measure(st); });
+      items.forEach((st) => { measure(st); });
       requestTick();
     }, 120);
   }
@@ -789,12 +886,23 @@ export function initLiquidGlass(opts) {
 
   const api = {
     onSceneFrame, requestTick, destroy, enabled: true,
-    debug: () => ({ ready, lastUpload, lastDraw, frameUploads, items: items.length }),
+    debug: () => ({
+      ready, lastUpload, lastDraw, uploadStamp, items: items.length,
+      framesSeen, framesDrawn, frameUploads: framesDrawn,
+      frames: prof.frames,
+      ms: prof.frames ? {
+        upload: +(prof.upload / prof.frames).toFixed(1),
+        blur: +(prof.blur / prof.frames).toFixed(1),
+        glass: +(prof.glass / prof.frames).toFixed(1),
+        copy: +(prof.copy / prof.frames).toFixed(1),
+      } : null,
+    }),
   };
 
   // debug hook: lets the console tune presets live (window.__lgGlass.presets.panel.blur = …)
   api.items = items;
   api.presets = PRESETS;
+  api._glc = glc; // dev inspection only
   window.__lgGlass = api;
 
   return api;

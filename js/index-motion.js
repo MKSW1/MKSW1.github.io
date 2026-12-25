@@ -18,6 +18,9 @@
     var ticking = false;
     var lastY = window.scrollY;
     var scrollTimer = 0;
+    var lastHeroP = -1;
+    var lastDepth = -1;
+    var lastPct = '';
 
     function measure() {
       heroH = hero.offsetHeight || window.innerHeight;
@@ -39,17 +42,25 @@
       // Hero content drifts up and dissolves while the hole stays in place.
       // Delay the fade slightly and finish it as the hero scrolls away.
       var heroP = Math.min(1, Math.max(0, (y - heroH * 0.05) / Math.max(1, heroH * 1.05)));
-      hero.style.setProperty('--hero-p', heroP.toFixed(4));
-      hero.classList.toggle('is-deep', heroP > 0.34);
+      // only touch the DOM when a value actually changes — far below the
+      // hero every scroll frame used to rewrite the same custom property
+      if (heroP !== lastHeroP) {
+        lastHeroP = heroP;
+        hero.style.setProperty('--hero-p', heroP.toFixed(4));
+        hero.classList.toggle('is-deep', heroP > 0.34);
+      }
 
       if (progress) {
         var max = Math.max(1, docH - window.innerHeight);
         var depth = Math.min(1, Math.max(0, y / max));
-        progress.style.setProperty('--progress', depth.toFixed(4));
-        progress.classList.toggle('is-visible', y > 90);
-
-        if (progressPct) {
-          progressPct.textContent = String(Math.round(depth * 100)).padStart(3, '0') + '%';
+        if (depth !== lastDepth) {
+          lastDepth = depth;
+          progress.style.setProperty('--progress', depth.toFixed(4));
+          progress.classList.toggle('is-visible', y > 90);
+          if (progressPct) {
+            var pct = String(Math.round(depth * 100)).padStart(3, '0') + '%';
+            if (pct !== lastPct) { lastPct = pct; progressPct.textContent = pct; }
+          }
         }
         var label = currentLabel(y + window.innerHeight * 0.36);
         if (progressLabel && label && progressLabel.textContent !== label) {
