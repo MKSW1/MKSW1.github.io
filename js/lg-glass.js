@@ -26,8 +26,9 @@
      on the snapshot is static and surfaces are re-shaded only when
      something moves (scroll / resize / hover) — idle costs zero.
    • Elements keep their CSS glass (glass-surfaces.css) as fallback:
-     data-saver, reduced transparency, low-core devices, ?lg=off or any
-     WebGL failure never reach the shader path.
+     phones / touch devices, narrow windows, data-saver, reduced
+     transparency, low-core devices, ?lg=off or any WebGL failure never
+     reach the shader path.
 
    Performance notes (2026-12)
    ---------------------------
@@ -372,14 +373,20 @@ const INTERACT_MS = 220;      // full-rate window after scroll / resize / pointe
 function eligible() {
   if (/[?&]lg=off\b/.test(location.search)) return false;
   if (/[?&]lg=force\b/.test(location.search)) return true; // device-heuristics bypass (testing)
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-transparency: reduce)').matches) return false;
+  // Shader glass is a desktop-only enhancement. On phones every surface is
+  // copied from the WebGL canvas into its own 2D canvas on each refresh:
+  // touch browsers stall on that readback / mis-rasterise it, and the CSS
+  // backdrop-filter glass they already have looks the same. Touch-primary
+  // devices (and narrow windows) therefore keep the original CSS glass.
+  try {
+    if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return false;
+    if (window.matchMedia('(prefers-reduced-transparency: reduce)').matches) return false;
+  } catch (_e) { /* no matchMedia: assume desktop */ }
   const conn = navigator.connection || {};
   if (conn.saveData) return false;
   if ((navigator.hardwareConcurrency || 8) < 4) return false;
   if ((navigator.deviceMemory || 8) < 4) return false;
-  // phones are included: the shader path replaces their per-layer CSS
-  // backdrop-filter blur (kept only for very small / weak devices)
-  if ((window.innerWidth || 0) < 360) return false;
+  if ((window.innerWidth || 0) < 1024) return false;
   return true;
 }
 

@@ -1078,6 +1078,11 @@ body.tw-body .tw-nav.is-on-paper .tw-menu-btn {
    ============================================================ */
 .lg-glass-canvas { display: none; }
 
+/* each surface's canvas carries a shadow padding that sticks out past the
+   element; clip the horizontal bleed so it can never widen the page */
+html.lg-shader,
+html.lg-shader body { overflow-x: clip; }
+
 html.lg-shader [data-lg-glass] {
   isolation: isolate;
   -webkit-backdrop-filter: none !important;

@@ -1,8 +1,8 @@
 // GARGANTUA · WebGL scene + telemetry wiring.
 // Basic page chrome lives in gargantua-core.js (plain script), so it keeps
 // working even when this module or WebGL fails.
-import { createGargantua } from '../load_source/gargantua/engine.js?v=20261225a';
-import { initLiquidGlass } from './lg-glass.js?v=20261225a';
+import { createGargantua } from '../load_source/gargantua/engine.js?v=20261225b';
+import { initLiquidGlass } from './lg-glass.js?v=20261225b';
 
 let glass = null;
 

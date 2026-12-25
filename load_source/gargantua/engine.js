@@ -116,6 +116,17 @@ export function createGargantua(canvas, opts = {}) {
   let maxFps = stillMode ? 1 : (reducedMotion ? 12 : 60);
   let lastFrame = 0;
 
+  // Phones: the ray-marcher is the heaviest thing on the page. Cap it at a
+  // rate that still reads as a smooth slow drift, and hold it while the
+  // page is being scrolled (the drift is slow enough that a short pause is
+  // invisible) so the GPU is free for scrolling and compositing.
+  let coarse = false;
+  try { coarse = window.matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (_e) { coarse = false; }
+  if (coarse && !stillMode && !reducedMotion) maxFps = 30;
+  let lastScrollAt = -1e9;
+  const onScroll = () => { lastScrollAt = performance.now(); };
+  window.addEventListener('scroll', onScroll, { passive: true });
+
   let telemetryTimer = 0;
   let resizeTimer = 0;
 
@@ -265,6 +276,7 @@ export function createGargantua(canvas, opts = {}) {
     if (disposed) return;
     rafId = requestAnimationFrame(animate);
     if (!active || document.hidden || contextLost) return;
+    if (now - lastScrollAt < 150) return; // hold while scrolling (GPU goes to the scroller)
     if (maxFps < 60 && now - lastFrame < 1000 / maxFps) return;
     lastFrame = now;
 
@@ -315,6 +327,7 @@ export function createGargantua(canvas, opts = {}) {
     fpsFrames = 0;
     fpsWindows++;
     fpsSmooth = fpsSmooth > 0 ? fpsSmooth * 0.6 + fps * 0.4 : fps;
+    updateTelemetry(); // refresh the FPS readout in the HUD
 
     if (reducedMotion || tierName === 'standard') { lowTime = 0; return; }
     if (fpsWindows < 2) return; // first window only seeds fpsSmooth (startup hitches)
@@ -446,6 +459,7 @@ export function createGargantua(canvas, opts = {}) {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('scroll', onScroll);
       if (renderer) renderer.dispose();
     },
   };
