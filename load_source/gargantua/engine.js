@@ -94,7 +94,9 @@ export function createGargantua(canvas, opts = {}) {
   let ready = false;
   let contextLost = false;
 
-  let mode = reducedMotion ? 'poster' : 'cine';
+  // landing view: edge-on. The CINEMA button starts the slow camera drift
+  // from here (and reduced-motion users keep the static poster instead).
+  let mode = reducedMotion ? 'poster' : 'edge';
   let cineTime = 0;
   let cineBlend = null;
   let flight = null;

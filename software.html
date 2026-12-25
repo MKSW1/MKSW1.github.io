@@ -142,9 +142,9 @@
         <button class="g-deck-hud" type="button" data-hud-toggle aria-pressed="true"><span data-hud-label>HUD ON</span></button>
       </div>
       <div class="g-deck-grid">
-        <button class="g-btn is-active" type="button" data-view="cine">CINEMA</button>
+        <button class="g-btn" type="button" data-view="cine">CINEMA</button>
         <button class="g-btn" type="button" data-view="poster">POSTER</button>
-        <button class="g-btn" type="button" data-view="edge">EDGE-ON</button>
+        <button class="g-btn is-active" type="button" data-view="edge">EDGE-ON</button>
         <button class="g-btn" type="button" data-view="polar">POLAR</button>
         <button class="g-btn" type="button" data-view="close">CLOSE</button>
         <button class="g-btn" type="button" data-quality>Q · <span data-quality-label>CINE</span></button>
@@ -454,7 +454,7 @@ vram        = ~12.0 GiB
 </footer>
 
 <script type="module">
-  import { mountGargantuaPage } from './js/gargantua-ui.js?v=20261225b';
+  import { mountGargantuaPage } from './js/gargantua-ui.js?v=20261225c';
   window.__gargantua = mountGargantuaPage(document.getElementById('view'), { heroSelector: '#g-hero' });
 </script>
 </body>
