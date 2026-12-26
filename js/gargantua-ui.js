@@ -2,7 +2,8 @@
 // Basic page chrome lives in gargantua-core.js (plain script), so it keeps
 // working even when this module or WebGL fails.
 import { createGargantua } from '../load_source/gargantua/engine.js?v=20261225c';
-import { initLiquidGlass } from './lg-glass.js?v=20261225b';
+import { initLiquidGlass } from './lg-glass.js?v=20261226a';
+import { initGlassEffects } from './lg-fx.js?v=20261226a';
 
 let glass = null;
 
@@ -94,6 +95,14 @@ export function mountGargantuaPage(canvas, opts = {}) {
       console.warn('[lg-glass] init failed, keeping CSS glass:', err);
       glass = null;
     }
+  }
+
+  // Ripple-glass effects (aurora edge + press ripples) for every glass
+  // surface. Works with the shader glass above or with the CSS glass.
+  try {
+    initGlassEffects(glass);
+  } catch (err) {
+    console.warn('[lg-fx] init failed:', err);
   }
 
   // Pause the raytracer when the hero leaves the viewport (battery / heat).

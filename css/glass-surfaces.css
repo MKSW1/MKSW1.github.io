@@ -1118,3 +1118,180 @@ html.lg-shader [data-lg-glass="btnPrimary"] { font-weight: 700; }
 
 /* the nav CTA keeps its pill footprint once its white slab is gone */
 html.lg-shader .g-nav > .g-nav-cta { position: relative; }
+
+/* ============================================================
+   14. ripple-glass effects  (2026-12-26 · ripple-glass-public-v2)
+   ------------------------------------------------------------
+   `js/lg-fx.js` layers two ideas from the ripple-glass skill on
+   every glass surface (palette kept on this site's amber / cyan):
+
+     • .lg-aurora — 1px conic light band circling the silhouette.
+       The gradient sits on ::before (square sized to the element
+       diagonal via --lg-aurora-s) and only its transform rotates:
+       composited, no per-frame repaint. Paused off-screen unless
+       .is-live (IntersectionObserver); --flow only when motion is
+       allowed; big section panels keep a static ring on touch.
+     • .lg-ripple — ring expanding from the pointer (transform +
+       opacity only, removed after ~1.1 s). Phones and cards use
+       this; the WebGL shader glass refracts the wave itself.
+   ============================================================ */
+
+/* nav CTA is static in the CSS-glass path; give it a containing block */
+[data-lg-glass="cta"] { position: relative; }
+
+.lg-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+/* the CSS-glass path already draws its own specular rim — keep the
+   aurora as an accent there, not a second bright edge */
+html:not(.lg-shader) .lg-aurora { opacity: 0.72; }
+
+@supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  .lg-aurora {
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+}
+
+@supports not ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  /* old engines: plain hairline instead of a filled gradient slab */
+  .lg-aurora { padding: 0; box-shadow: inset 0 0 0 1px rgba(255, 214, 160, 0.24); }
+}
+
+.lg-aurora::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--lg-aurora-s, 900px);
+  height: var(--lg-aurora-s, 900px);
+  margin: calc(var(--lg-aurora-s, 900px) * -0.5) 0 0 calc(var(--lg-aurora-s, 900px) * -0.5);
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 214, 170, 0.14),
+    rgba(255, 198, 126, 0.20) 36deg,
+    rgba(255, 218, 168, 0.46) 78deg,
+    rgba(255, 247, 234, 0.96) 110deg,
+    rgba(255, 218, 168, 0.44) 142deg,
+    rgba(255, 198, 126, 0.18) 186deg,
+    rgba(150, 222, 255, 0.16) 226deg,
+    rgba(168, 228, 255, 0.44) 268deg,
+    rgba(255, 214, 170, 0.14) 318deg,
+    rgba(255, 214, 170, 0.14) 360deg
+  );
+  transform: rotate(0deg);
+}
+
+.lg-aurora--flow::before {
+  animation: lg-aurora-spin 10s linear infinite;
+  animation-play-state: paused;
+}
+
+/* only a running, on-screen ring gets its own compositor layer */
+.lg-aurora--flow.is-live::before {
+  will-change: transform;
+  animation-play-state: running;
+}
+
+@keyframes lg-aurora-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* cards: static, softer iridescent rim — no layer, no animation */
+.lg-aurora--card { opacity: 0.5; }
+
+html:not(.lg-shader) .lg-aurora.lg-aurora--card { opacity: 0.46; }
+
+.lg-aurora--card::before { animation: none !important; }
+
+/* touch devices: the big section slabs keep the static ring; only
+   the small chrome (nav, pills, stats, deck) keeps flowing */
+@media (hover: none), (pointer: coarse), (max-width: 767px) {
+  .lg-aurora--panel::before { animation: none !important; }
+  .lg-aurora--panel.is-live::before { will-change: auto; }
+}
+
+.g-card > .lg-aurora,
+.g-download > .lg-aurora,
+.tech-card > .lg-aurora,
+.info-item > .lg-aurora {
+  position: absolute;
+  z-index: 3;
+}
+
+/* ------------------------------------------------- press ripple */
+.lg-ripple {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  contain: paint;
+}
+
+.g-card > .lg-ripple,
+.g-download > .lg-ripple,
+.tech-card > .lg-ripple,
+.info-item > .lg-ripple {
+  position: absolute;
+  z-index: 4;
+}
+
+.lg-ripple::before,
+.lg-ripple::after {
+  content: "";
+  position: absolute;
+  left: var(--lg-ripple-x, 50%);
+  top: var(--lg-ripple-y, 50%);
+  width: calc(var(--lg-ripple-r, 160px) * 2);
+  height: calc(var(--lg-ripple-r, 160px) * 2);
+  margin: calc(var(--lg-ripple-r, 160px) * -1) 0 0 calc(var(--lg-ripple-r, 160px) * -1);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.lg-ripple::before {
+  border: 1.5px solid rgba(255, 236, 208, 0.55);
+  box-shadow:
+    0 0 16px rgba(255, 180, 84, 0.42),
+    inset 0 0 14px rgba(255, 196, 120, 0.26);
+  animation: lg-ripple-ring 1.05s linear forwards;
+}
+
+.lg-ripple::after {
+  background: radial-gradient(
+    circle,
+    rgba(255, 240, 214, 0.34) 0%,
+    rgba(255, 198, 122, 0.15) 30%,
+    rgba(255, 180, 84, 0) 62%
+  );
+  animation: lg-ripple-glow 0.75s ease-out forwards;
+}
+
+@keyframes lg-ripple-ring {
+  0% { transform: scale(0.035); opacity: 0.92; }
+  60% { opacity: 0.55; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+@keyframes lg-ripple-glow {
+  0% { transform: scale(0.02); opacity: 0.9; }
+  100% { transform: scale(0.55); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-ripple { display: none; }
+}

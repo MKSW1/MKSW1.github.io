@@ -44,6 +44,18 @@
      inside their visible sub-rect (GL scissor).
    • Layout reads are batched before any render work; computed styles
      are never read per frame (radius is cached on resize).
+
+   Ripple-glass optics (2026-12)
+   -----------------------------
+   • Prismatic rim: a ~3.4 px spectral band along the silhouette, lit
+     like a key/bounce light and faded where the backdrop is flat
+     (u_prism, tuned per preset).
+   • Click ripples (ported from ripple-glass-public-v2): up to four
+     screen-space sources; a 340 px/s crest + 255 px/s wake refract the
+     backdrop and carry a warm glint for 1.2 s. While a wave is alive
+     the glass runs at full frame rate (the scene frame when the
+     raytracer is active, its own rAF loop when the scene is paused);
+     one clean redraw drops the last wave frame.
    ============================================================ */
 
 const VS_GLASS = `
@@ -89,9 +101,45 @@ uniform float u_shadowAlpha;
 uniform float u_shadowSpread;
 uniform float u_shadowOffY;
 uniform float u_bevelMode;
+uniform float u_prism;         // prismatic rim dispersion strength (ripple-glass optics)
+uniform float u_rippleAmp;     // click-ripple refraction strength
+uniform vec4 uRipples[4];      // x,y: local CSS px from centre · z: age s · w: reach
 
 varying vec2 v_localPx;
 varying vec2 v_screenUV;
+
+// ── Click ripple (ported from ripple-glass optics) ───────────────────
+// A compact polynomial bump returns to zero with a flat slope at both
+// edges: a crest travels at 340 px/s, a slower wake at 255 px/s and
+// decays exponentially over ~1.2 s.
+float rgRing(float offset, out float slope) {
+  float x = offset / 2.35;
+  float cap = max(1.0 - x * x, 0.0);
+  float c2 = cap * cap;
+  float c4 = c2 * c2;
+  slope = (-10.0 / 2.35) * x * c4;
+  return cap * c4;
+}
+
+vec3 rgRipple(vec2 point, vec2 lightDir) {
+  vec3 effect = vec3(0.0);
+  for (int i = 0; i < 4; i++) {
+    vec4 rp = uRipples[i];
+    if (rp.z < 0.0) continue;
+    vec2 radial = point - rp.xy;
+    float dist = length(radial);
+    vec2 dir = radial / max(dist, 0.01);
+    float crestS;
+    float wakeS;
+    float front = rgRing((dist - rp.z * rp.w * 340.0) / (8.0 + rp.z * 6.0), crestS);
+    rgRing((dist - rp.z * rp.w * 255.0) / 12.0, wakeS);
+    float slope = crestS + wakeS * 0.31;
+    float env = exp(-rp.z * rp.w * 2.7) * smoothstep(0.0, 0.06, rp.z);
+    effect.xy += dir * slope * env * 24.0;
+    effect.z += (dot(dir, lightDir) * slope * 0.17 + front * 0.025) * env;
+  }
+  return effect;
+}
 
 // Rounded-rect signed distance
 float rrSDF(vec2 p, vec2 b, float r) {
@@ -172,6 +220,12 @@ void main() {
   } else {
     // Dome (plano-convex): uniform magnification toward the centre
     refrPx = -v_localPx * u_refract * depth * 0.35;
+  }
+  // ── Click ripple: bend the refraction + carry a travelling glint ──
+  vec3 wave = vec3(0.0);
+  if (u_rippleAmp > 0.001) {
+    wave = rgRipple(v_localPx, vec2(-0.55178, -0.83597));
+    refrPx += wave.xy * u_rippleAmp;
   }
   vec2 refr = refrPx * pxToUV;
 
@@ -257,6 +311,29 @@ void main() {
   fin += vec3(envRefl);
   fin = mix(fin, vec3(1.0), fres * 0.2);
 
+  // ── Prismatic rim (ripple-glass optics): a ~3.4 px spectrum band hugging
+  //    the silhouette, strongest where bright detail sits behind the edge.
+  if (u_prism > 0.001) {
+    float hLen = length(hGrad);
+    vec2 outward = hLen > 0.0001 ? -hGrad / hLen : vec2(0.0);
+    float facing = dot(outward, vec2(-0.55178, -0.83597));
+    float keyL = pow(max(facing, 0.0), 3.5);
+    float bounceL = pow(max(-facing, 0.0), 4.5);
+    float cornerP = 2.0 * abs(outward.x * outward.y);
+    float pDepth = inside / 3.4;
+    float pProfile = smoothstep(0.0, 0.20, pDepth) * (1.0 - smoothstep(0.32, 1.0, pDepth));
+    float pHue = atan(v_localPx.y, v_localPx.x + 0.00001) / 6.2831853 + 0.31 + 0.20 * pDepth;
+    vec3 hDist = abs(fract(pHue + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0);
+    vec3 spectrum = clamp(hDist - 1.0, 0.0, 1.0);
+    vec3 chroma = spectrum - vec3(dot(spectrum, vec3(0.2126, 0.7152, 0.0722)));
+    float pDetail = smoothstep(0.02, 0.16, abs(sharp.r - sharp.b));
+    float pRim = 0.52 + 0.30 * bounceL + 0.12 * keyL + 0.06 * cornerP;
+    fin += chroma * (u_prism * pProfile * pRim * mix(0.43, 1.0, pDetail));
+  }
+
+  // travelling ripple glint (warm white, same family as the amber accent)
+  fin += wave.z * u_rippleAmp * 1.8 * vec3(1.0, 0.87, 0.68);
+
   gl_FragColor = vec4(fin, mask * u_alpha);
 }`;
 
@@ -315,6 +392,8 @@ const DEFAULTS = {
   shadowSpread: 14,
   shadowOffsetY: 4,
   bevelMode: 0,
+  prism: 0.30,       // prismatic rim band (ripple-glass optics)
+  rippleAmp: 1.0,    // click-ripple refraction strength
   button: false,
   maxDpr: 2,
 };
@@ -325,41 +404,48 @@ const PRESETS = {
     zRadius: 24, refraction: 1.0, chromAberration: 0.1, edgeHighlight: 0.085,
     specular: 0.3, blur: 0.42, brightness: -0.12, saturation: 0.12, tint: 0.24,
     shadowOpacity: 0.36, shadowSpread: 14, shadowOffsetY: 4, maxDpr: 1.5,
+    prism: 0.28,
   },
   // hero stat strip
   stats: {
     zRadius: 24, refraction: 0.95, chromAberration: 0.11, edgeHighlight: 0.08,
     specular: 0.3, blur: 0.55, brightness: -0.14, saturation: 0.12, tint: 0.24,
     shadowOpacity: 0.38, shadowSpread: 18, shadowOffsetY: 6, maxDpr: 1.5,
+    prism: 0.32,
   },
   // hero view deck
   deck: {
     zRadius: 20, refraction: 0.95, chromAberration: 0.1, edgeHighlight: 0.08,
     specular: 0.3, blur: 0.62, brightness: -0.1, saturation: 0.12, tint: 0.22,
     shadowOpacity: 0.38, shadowSpread: 16, shadowOffsetY: 6, maxDpr: 1.5,
+    prism: 0.30,
   },
   // section panels — big frosted slab (demo: frosted panel)
   panel: {
     zRadius: 28, refraction: 0.62, chromAberration: 0.07, edgeHighlight: 0.06,
     specular: 0.25, fresnel: 0.9, blur: 0.88, brightness: -0.04, saturation: 0.08,
     tint: 0.18, shadowOpacity: 0.34, shadowSpread: 24, shadowOffsetY: 10, maxDpr: 1,
+    prism: 0.26,
   },
   // nav CTA pill
   cta: {
     zRadius: 17, refraction: 0.88, chromAberration: 0.08, edgeHighlight: 0.1,
     specular: 0.4, blur: 0.3, brightness: -0.04, saturation: 0.12, tint: 0.2,
     shadowOpacity: 0.3, shadowSpread: 9, shadowOffsetY: 3, button: true, maxDpr: 2,
+    prism: 0.32,
   },
   // hero buttons (demo: hero-btn)
   btn: {
     zRadius: 19, refraction: 0.84, chromAberration: 0.08, edgeHighlight: 0.09,
     specular: 0.35, blur: 0.28, brightness: -0.06, saturation: 0.12, tint: 0.2,
     shadowOpacity: 0.3, shadowSpread: 9, shadowOffsetY: 3, button: true, maxDpr: 2,
+    prism: 0.30,
   },
   btnPrimary: {
     zRadius: 19, refraction: 0.9, chromAberration: 0.09, edgeHighlight: 0.1,
     specular: 0.45, blur: 0.24, brightness: 0.16, saturation: 0.14, tint: 0.18,
     shadowOpacity: 0.32, shadowSpread: 10, shadowOffsetY: 3, button: true, maxDpr: 2,
+    prism: 0.28,
   },
 };
 
@@ -454,7 +540,7 @@ export function initLiquidGlass(opts) {
     'u_bgTex', 'u_blurTex', 'u_refract', 'u_chroma', 'u_edgeHL', 'u_spec',
     'u_fresnel', 'u_distort', 'u_alpha', 'u_sat', 'u_tint', 'u_blur',
     'u_zRadius', 'u_brightness', 'u_shadowAlpha', 'u_shadowSpread',
-    'u_shadowOffY', 'u_bevelMode',
+    'u_shadowOffY', 'u_bevelMode', 'u_prism', 'u_rippleAmp', 'uRipples[0]',
   ]);
   const blitP = makeProgram(VS_QUAD, FS_BLIT, ['u_tex']);
   const blurP = makeProgram(VS_QUAD, FS_BLUR, ['u_tex', 'u_dir']);
@@ -499,6 +585,27 @@ export function initLiquidGlass(opts) {
   let destroyed = false;
   let lastUpload = 0;
   let lastDraw = 0;
+
+  // ── click ripples (shared screen-space source, local coords per surface) ──
+  const RIPPLE_MS = 1200;          // ripple-glass lifetime
+  let ripples = [];                // { x, y: viewport CSS px · started: ms }
+  let wasRippling = false;
+  const rippleData = new Float32Array(16);
+  function activeRipples(now) {
+    if (ripples.length) {
+      ripples = ripples.filter((r) => now - r.started < RIPPLE_MS);
+    }
+    return ripples.length ? ripples : null;
+  }
+  function addRipple(clientX, clientY) {
+    if (destroyed || !ready || fellBack) return false;
+    const now = performance.now();
+    ripples = ripples.filter((r) => now - r.started < RIPPLE_MS).slice(-3);
+    ripples.push({ x: clientX, y: clientY, started: now });
+    lastInteract = now;
+    requestTick();
+    return true;
+  }
   let lastInteract = 0;
   let uploadStamp = 0;
   let framesSeen = 0;
@@ -626,7 +733,7 @@ export function initLiquidGlass(opts) {
     return true;
   }
 
-  function render(st, rect) {
+  function render(st, rect, rip, now) {
     const cw = st.bufW, ch = st.bufH;
     if (!cw || !ch) return;
     if (rect.width < 4 || rect.height < 4) return;
@@ -639,7 +746,8 @@ export function initLiquidGlass(opts) {
     const sig = (rect.left + 16384).toFixed(2) + '|' + (rect.top + 16384).toFixed(2) + '|' +
       rect.width.toFixed(1) + '|' + rect.height.toFixed(1) + '|' + cw + 'x' + ch +
       (st.hover ? 'h' : '') + (st.pressed ? 'p' : '');
-    if (st.drawnUpload === uploadStamp && st.drawnSig === sig) return;
+    // an active ripple always re-shades, even when nothing else moved
+    if (!rip && st.drawnUpload === uploadStamp && st.drawnSig === sig) return;
 
     // visible portion of the padded canvas → scissor + partial copy
     const totalW = st.w + pad * 2, totalH = st.h + pad * 2;
@@ -710,6 +818,25 @@ export function initLiquidGlass(opts) {
     gl.uniform1f(U.u_shadowSpread, shSpread);
     gl.uniform1f(U.u_shadowOffY, cfg.shadowOffsetY);
     gl.uniform1f(U.u_bevelMode, cfg.bevelMode || 0);
+    gl.uniform1f(U.u_prism, cfg.prism == null ? 0 : cfg.prism);
+    gl.uniform1f(U.u_rippleAmp, cfg.rippleAmp == null ? 1 : cfg.rippleAmp);
+
+    // ripple wave: same screen point → this surface's centred local px
+    rippleData.fill(-1);
+    if (rip) {
+      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      const n = Math.min(rip.length, 4);
+      for (let k = 0; k < n; k++) {
+        const rp = rip[k];
+        const lx = rp.x - cx, ly = rp.y - cy;
+        const far = Math.hypot(rect.width / 2 + Math.abs(lx), rect.height / 2 + Math.abs(ly));
+        rippleData[k * 4] = lx;
+        rippleData[k * 4 + 1] = ly;
+        rippleData[k * 4 + 2] = Math.max(0, (now - rp.started) / 1000);
+        rippleData[k * 4 + 3] = Math.max(1, far / (340 * (RIPPLE_MS / 1000 - 0.12)));
+      }
+    }
+    gl.uniform4fv(U['uRipples[0]'], rippleData);
 
     drawQuad(glassP);
     if (clipped) gl.disable(gl.SCISSOR_TEST);
@@ -722,9 +849,11 @@ export function initLiquidGlass(opts) {
     prof.copy += performance.now() - t1;
   }
 
-  function drawAll() {
+  function drawAll(now) {
     if (!ready || destroyed || document.hidden) return;
-    lastDraw = performance.now();
+    const t = now || performance.now();
+    lastDraw = t;
+    const rip = activeRipples(t);
     const n = items.length;
     // read phase — one layout flush at most, no DOM writes interleaved
     for (let i = 0; i < n; i++) {
@@ -734,8 +863,15 @@ export function initLiquidGlass(opts) {
     for (let i = 0; i < n; i++) {
       const st = items[i];
       if (!st._rect) continue;
-      try { render(st, st._rect); } catch (err) { console.warn('[lg-glass] render skipped:', err); }
+      try { render(st, st._rect, rip, t); } catch (err) { console.warn('[lg-glass] render skipped:', err); }
     }
+    // the wave just died out: drop the last ripple frame with one clean redraw
+    if (!rip && wasRippling) {
+      wasRippling = false;
+      for (let i = 0; i < n; i++) items[i].drawnSig = '';
+      requestTick();
+    }
+    if (rip) wasRippling = true;
     prof.frames++;
   }
 
@@ -748,7 +884,8 @@ export function initLiquidGlass(opts) {
     const now = performance.now();
     framesSeen++;
     const y = window.scrollY | 0;
-    const interacting = y !== lastScrollY || now - lastInteract < INTERACT_MS;
+    const rippling = ripples.length > 0 && now - ripples[ripples.length - 1].started < RIPPLE_MS;
+    const interacting = y !== lastScrollY || now - lastInteract < INTERACT_MS || rippling;
     if (ready && !interacting && now - lastUpload < SCENE_INTERVAL_MS) return;
     lastScrollY = y;
     try {
@@ -763,10 +900,10 @@ export function initLiquidGlass(opts) {
     framesDrawn++;
     if (!ready) {
       ready = true;
-      drawAll(); // first shaded pixels land before the class flips the CSS off
+      drawAll(now); // first shaded pixels land before the class flips the CSS off
       document.documentElement.classList.add('lg-shader');
     } else {
-      drawAll();
+      drawAll(now);
     }
   }
 
@@ -780,9 +917,13 @@ export function initLiquidGlass(opts) {
   function tick() {
     tickQueued = false;
     if (destroyed || !ready || document.hidden) return;
+    const now = performance.now();
+    const rippling = ripples.some((r) => now - r.started < RIPPLE_MS);
     // while the scene renders, onSceneFrame() already re-shades every frame
-    if (performance.now() - lastUpload < 48) return;
-    drawAll();
+    if (!rippling && now - lastUpload < 48) return;
+    drawAll(now);
+    // keep the wave moving while the black-hole scene itself is paused
+    if (rippling) requestTick();
   }
 
   // ── fallback-out (after ready): strip the shader layer, keep CSS glass ──
@@ -893,6 +1034,7 @@ export function initLiquidGlass(opts) {
 
   const api = {
     onSceneFrame, requestTick, destroy, enabled: true,
+    ripple: addRipple, // ripple(clientX, clientY) → true when the wave was accepted
     debug: () => ({
       ready, lastUpload, lastDraw, uploadStamp, items: items.length,
       framesSeen, framesDrawn, frameUploads: framesDrawn,
